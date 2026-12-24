@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EARLAB · Kulak antrenmanı</title>
+</head>
+<body>
+<main>
+  <header class="app-header">
+    <strong class="wordmark">EARLAB</strong>
+    <span id="sectionLabel">Egzersizler</span>
+    <button id="settingsLink" type="button">Ayarlar</button>
+    <span id="roundCount" hidden></span>
+  </header>
+  <section id="setup">
+    <h1>Kulak antrenmanı</h1>
+    <p class="points-summary">Toplam puan <strong id="libraryPoints">0</strong></p>
+    <h2>Egzersizler</h2>
+    <select id="module" aria-label="Modül" hidden></select>
+    <div id="featuredModules" class="module-grid"></div>
+    <details id="moreExercises" class="disclosure">
+      <summary>Diğer egzersizler <span id="extraSelection" hidden></span></summary>
+      <div id="otherModules" class="module-grid"></div>
+    </details>
+    <details id="setupOptions" class="disclosure">
+    <summary>Tur ayarları</summary>
+    <p>Kulaklık ya da monitör kullan. Sesi düşükten başlat.</p>
+    <div class="difficulty">
+      <label for="level">Zorluk</label>
+      <output id="levelDescription" for="level"></output>
+      <input id="level" type="range" min="0" max="2" step="1" value="0">
+      <div id="levelNames" aria-hidden="true">
+        <span>Kolay</span><span>Orta</span><span>Zor</span>
+      </div>
+    </div>
+    <label id="primarySource">Kendi loop'un (boş bırakırsan pink noise)
+      <input id="file" type="file" accept="audio/*">
+    </label>
+    <label id="stemSource" hidden>2–6 hizalı stem seç (en fazla ilk 30 saniye çalınır)
+      <input id="stemFiles" type="file" multiple accept="audio/*">
+    </label>
+    <label id="secondSource" hidden>İkinci loop (boş bırakırsan dinamik pink noise)
+      <input id="file2" type="file" accept="audio/*">
+    </label>
+    <p id="sourceHint" hidden>Dr. Compressor için belirgin transientleri ve dinamik farkları olan kısa bir drum veya pluck loop kullan. Dosyanın başı ve sonu döngüye uygun olmalı.</p>
+    <details>
+      <summary>Puan nasıl hesaplanır?</summary>
+      <p>Tur puanın, yanıtladığın soruların ortalamasıdır. Her soru eşit ağırlıktadır. Süreli turda da aynı kural geçerlidir.</p>
+      <p>Her yanıtın puanı genel toplamına eklenir. Turu erken bitirsen de yanıtladığın soruların puanları kalır.</p>
+      <p>Seçmeli sorularda ve tam eşleşme gereken ayarlarda doğru yanıt 100, yanlış yanıt 0 puandır. Toleranslı ayarlarda tam isabet 100 puandır. Sapma arttıkça puan doğrusal azalır ve toleransın üç katında sıfıra iner.</p>
+      <p>Birden fazla ayar varsa puanlarının ortalaması alınır. Yanıtın doğru sayılması için her ayar tolerans içinde kalmalıdır.</p>
+    </details>
+    </details>
+    <button id="start" class="primary">Turu başlat</button>
+  </section>
+  <section id="quiz" aria-labelledby="sectionLabel" hidden>
+    <div id="roundSegments" aria-hidden="true" hidden></div>
+    <p id="progress"></p>
+    <h1 id="prompt" hidden></h1>
+    <div class="ab"><button id="a">A: orijinal</button><button id="b">B: işlenmiş</button></div>
+    <div id="choices" hidden></div>
+    <div id="scaleArea" hidden>
+      <p id="readout"></p>
+      <div id="scale" role="slider" tabindex="0" aria-label="Tahmin skalası" aria-valuemin="40" aria-valuemax="20000">
+        <div id="window"></div>
+        <canvas id="eqResponse" width="1024" height="240" aria-hidden="true" hidden></canvas>
+        <div id="guessMarker" aria-hidden="true" hidden></div>
+        <div id="truth" hidden></div>
+      </div>
+    </div>
+    <section id="positionPanel" hidden>
+      <div class="position-axis">Uzak</div>
+      <div class="position-row">
+        <span>Sol</span>
+        <div id="positionPad" tabindex="0" role="group" aria-label="Konum seçim alanı">
+          <div id="positionTolerance"></div>
+          <div id="positionGuess"></div>
+          <div id="positionTruth" hidden></div>
+        </div>
+        <span>Sağ</span>
+      </div>
+      <div class="position-axis">Yakın</div>
+      <p id="positionReadout" aria-live="polite"></p>
+      <button id="positionConfirm" class="primary">Tahmini onayla</button>
+    </section>
+    <p id="feedback" aria-live="polite"></p>
+    <section id="mirrorPanel" hidden>
+      <label>Frekans <output id="mirrorFrequencyValue"></output><input id="mirrorFrequency" type="range" min="0" max="100" step="1"></label>
+      <label>Gain <output id="mirrorGainValue"></output><input id="mirrorGain" type="range" min="-12" max="12" step="0.5"></label>
+      <label>Q <output id="mirrorQValue"></output><input id="mirrorQ" type="range" min="0.5" max="4" step="0.1"></label>
+      <button id="mirrorConfirm" class="primary">EQ ayarını onayla</button>
+    </section>
+    <section id="compressionPanel" hidden>
+      <div id="compressionControls"></div>
+      <p id="compressionStatus" aria-live="polite" hidden></p>
+      <button id="compressionConfirm" class="primary">Kompresör ayarını onayla</button>
+    </section>
+    <section id="balancePanel" hidden>
+      <div id="stemFaders"></div>
+      <button id="balanceConfirm" class="primary">Miksi onayla</button>
+    </section>
+    <section id="reverbonistPanel" hidden>
+      <div id="reverbonistControls"></div>
+      <p id="reverbonistStatus" aria-live="polite" hidden></p>
+      <button id="reverbonistConfirm" class="primary">Reverb ayarını onayla</button>
+    </section>
+    <button id="next" class="primary" hidden></button>
+    <button id="quit">Turu bitir</button>
+  </section>
+  <section id="done" hidden>
+    <h2 id="score"></h2>
+    <div class="round-points">
+      <p class="points-summary">Bu tur kazanılan <strong id="earnedPoints">+0</strong></p>
+      <p class="points-summary">Toplam puan <strong id="resultPoints">0</strong></p>
+    </div>
+    <p id="weak"></p>
+    <ul id="misses"></ul>
+    <button id="again" class="primary">Yeni tur</button>
+  </section>
+  <p id="error" role="alert"></p>
+  <footer>
+    <label for="volume">Ana ses <output id="volumeValue" for="volume">40%</output></label>
+    <input id="volume" class="vertical-fader" aria-orientation="vertical" aria-valuetext="40%" type="range" min="0" max="1" step="0.01" value="0.4">
+  </footer>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

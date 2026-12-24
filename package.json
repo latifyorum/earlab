@@ -1,0 +1,24 @@
+{
+  "name": "earlab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "description": "Tarayıcıda çalışan kulak antrenmanı uygulaması",
+  "license": "MIT",
+  "author": "latifyorum",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/latifyorum/earlab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/latifyorum/earlab/issues"
+  }
+}
