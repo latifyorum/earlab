@@ -6,6 +6,8 @@ A browser-based ear training app with English and Turkish interfaces. Practice i
 
 [GitHub repository](https://github.com/latifyorum/earlab) · [Developer: latifyorum](https://github.com/latifyorum)
 
+![EARLAB in-app screenshot of the EQ Mirror exercise showing A/B playback and EQ controls](docs/earlab-in-app.png)
+
 ## Features
 
 - English by default, with an English / Türkçe selector in the footer. Your language preference is remembered.
