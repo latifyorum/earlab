@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { grade } from '../statistics'
 import { compressor, type CompressorSettings } from '../audio/effects/compressor'
 import type { CompressionistModule } from './types'
@@ -15,13 +16,13 @@ const tolerance = { wide: 2, medium: 1, narrow: 0 }
 
 export const compressionist: CompressionistModule = {
   compressionist: true,
-  name: 'Compressionist: kompresör ayarını eşleştir',
-  description: 'A sesindeki kompresyonu B üzerinde yeniden oluştur.',
+  get name() { return t('Compressionist: kompresör ayarını eşleştir') },
+  get description() { return t('A sesindeki kompresyonu B üzerinde yeniden oluştur.') },
   category: 'effects',
   dynamicNoise: true,
-  unit: 'puan',
-  listenLabels: ['A: hedef kompresyon', 'B: ayarlarını dinle'],
-  labels: { wide: 'Kolay: ±2 kademe', medium: 'Orta: ±1 kademe', narrow: 'Zor: tam eşleşme' },
+  get unit() { return t('puan') },
+  get listenLabels(): [string, string] { return [t('A: hedef kompresyon'), t('B: ayarlarını dinle')] },
+  labels: { get wide() { return t('Kolay: ±2 kademe') }, get medium() { return t('Orta: ±1 kademe') }, get narrow() { return t('Zor: tam eşleşme') } },
   format,
   question() {
     const value = { ...initial }
@@ -41,8 +42,8 @@ export const compressionist: CompressionistModule = {
           return renderedTarget
         },
       })
-    return { value, initial, text: format(value), preview,
-      prompt: 'A’daki kompresyonu dört ayarla eşleştir. Değişiklikten sonra B’yi dinle.',
+    return { value, initial, get text() { return format(value) }, preview,
+      get prompt() { return t('A’daki kompresyonu dört ayarla eşleştir. Değişiklikten sonra B’yi dinle.') },
       apply: player => preview(player, initial) }
   },
   evaluate(guess, target, level) {
@@ -52,6 +53,6 @@ export const compressionist: CompressionistModule = {
     })
     const { score, ok, worst } = grade(errors, tolerance[level])
     return { score, ok, region: controls[worst].name,
-      detail: `Kademe sapması: ${controls.map(({ name }, i) => `${name} ${errors[i]}`).join(', ')}.` }
+      detail: t("Kademe sapması: {0}.", { '0': controls.map(({ name }, i) => `${name} ${errors[i]}`).join(', ') }) }
   },
 }

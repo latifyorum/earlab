@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { grade } from '../statistics'
 import { reverb } from '../audio/effects/reverb'
 import type { ReverbSettings, ReverbonistModule, ReverbonistQuestion } from './types'
@@ -5,7 +6,7 @@ import type { ReverbSettings, ReverbonistModule, ReverbonistQuestion } from './t
 export const reverbControls = [
   { key: 'decayMs', name: 'Decay (RT60)', values: [400, 600, 800, 1200, 1600, 2000, 2400], unit: ' ms' },
   { key: 'preDelayMs', name: 'Pre-delay', values: [0, 20, 40, 60, 90, 120], unit: ' ms' },
-  { key: 'tailDb', name: 'Reverb seviyesi', values: [-18, -12, -9, -6, -3, 0], unit: ' dB' },
+  { key: 'tailDb', get name() { return t('Reverb seviyesi') }, values: [-18, -12, -9, -6, -3, 0], unit: ' dB' },
 ] as const
 const initial: ReverbSettings = { decayMs: 1200, preDelayMs: 40, tailDb: -9 }
 const tolerance = { wide: 2, medium: 1, narrow: 0 }
@@ -13,14 +14,14 @@ const format = (settings: ReverbSettings) => reverbControls.map(({ key, name, un
 
 export const reverbonist: ReverbonistModule = {
   reverbonist: true,
-  name: 'Reverbonist: reverb ayarını eşleştir',
-  description: 'Hedef reverb’ün süresini, pre-delay’ini ve seviyesini eşleştir.',
+  get name() { return t('Reverbonist: reverb ayarını eşleştir') },
+  get description() { return t('Hedef reverb’ün süresini, pre-delay’ini ve seviyesini eşleştir.') },
   category: 'effects',
-  unit: 'puan',
+  get unit() { return t('puan') },
   pulsedNoise: true,
   pulseInterval: 3,
-  listenLabels: ['A: hedef reverb', 'B: ayarlarını dinle'],
-  labels: { wide: 'Kolay: ±2 kademe', medium: 'Orta: ±1 kademe', narrow: 'Zor: tam eşleşme' },
+  get listenLabels(): [string, string] { return [t('A: hedef reverb'), t('B: ayarlarını dinle')] },
+  labels: { get wide() { return t('Kolay: ±2 kademe') }, get medium() { return t('Orta: ±1 kademe') }, get narrow() { return t('Zor: tam eşleşme') } },
   format,
   question() {
     const value = { ...initial }
@@ -35,8 +36,8 @@ export const reverbonist: ReverbonistModule = {
         trim: peak => Math.min(1, 0.48 / peak),
       })
     }
-    return { value, initial, text: format(value), previewReverb,
-      prompt: 'A’yı dinle ve hedef reverb ayarlarını eşleştir. Değişiklikten sonra B’yi dinle.',
+    return { value, initial, get text() { return format(value) }, previewReverb,
+      get prompt() { return t('A’yı dinle ve hedef reverb ayarlarını eşleştir. Değişiklikten sonra B’yi dinle.') },
       apply: player => previewReverb(player, initial) }
   },
   evaluate(guess, target, level) {
@@ -46,6 +47,6 @@ export const reverbonist: ReverbonistModule = {
     })
     const { score, ok, worst } = grade(errors, tolerance[level])
     return { score, ok, region: reverbControls[worst].name,
-      detail: `Kademe sapması: ${reverbControls.map(({ name }, i) => `${name} ${errors[i]}`).join(', ')}.` }
+      detail: t("Kademe sapması: {0}.", { '0': reverbControls.map(({ name }, i) => `${name} ${errors[i]}`).join(', ') }) }
   },
 }

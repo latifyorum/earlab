@@ -6,6 +6,7 @@ import { earnedPoints, history, recordRound, recommendedLevel, type RoundRecord 
 import { MODULES } from '../src/exercises'
 import { blindBaselines, balanceBaselines } from '../src/blindBaselines'
 import { controls } from '../src/exercises/compressionist'
+import { english, getLanguage, setLanguage, savedLanguage, locale, t, onLanguageChange } from '../src/i18n'
 
 test('chance correction: boundaries, partial credit, clipping and invalid input', () => {
   assert.equal(adjustedScore(50, 50), 0)
@@ -101,4 +102,63 @@ test('history survives storage, rejects malformed records and handles storage fa
   Object.defineProperty(globalThis, 'localStorage', { get() { throw new Error('blocked') } })
   recordRound(record({ module: 'level' }))
   assert.equal(history().length, 3)
+})
+
+test('language defaults to English, persists explicit choices and tolerates blocked storage', () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const saved = new Map<string, string>()
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, value: string) => saved.set(key, value),
+  } })
+  let updates = 0
+  const unsubscribe = onLanguageChange(() => updates++)
+  try {
+    assert.equal(savedLanguage(), 'en')
+    saved.set('earlab.language', 'de')
+    assert.equal(savedLanguage(), 'en')
+    setLanguage('tr')
+    assert.equal(savedLanguage(), 'tr')
+    assert.equal(getLanguage(), 'tr')
+    assert.equal(locale(), 'tr-TR')
+    assert.equal(t('Önerilen seviye: {0}', { '0': 'Zor' }), 'Önerilen seviye: Zor')
+    setLanguage('en')
+    assert.equal(savedLanguage(), 'en')
+    assert.equal(t('Önerilen seviye: {0}', { '0': 'Hard' }), 'Recommended difficulty: Hard')
+    assert.equal(locale(), 'en-US')
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('blocked') } })
+    assert.equal(savedLanguage(), 'en')
+    setLanguage('tr')
+    assert.equal(getLanguage(), 'tr')
+    assert.equal(updates, 3)
+  } finally {
+    unsubscribe()
+    setLanguage('en')
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
+  }
+})
+
+test('translations preserve placeholders and all 22 modules can switch language without new questions', () => {
+  for (const [source, translation] of Object.entries(english)) {
+    assert.deepEqual((source.match(/\{\w+\}/g) ?? []).sort(), (translation.match(/\{\w+\}/g) ?? []).sort(), source)
+  }
+  const turkish = /[çğıöşüÇĞİÖŞÜ]|\b(puan|frekans|hangi|birim|oktav|Sapma)\b/
+  for (const [id, module] of Object.entries(MODULES)) {
+    setLanguage('tr')
+    const question = module.question('wide', ['reference', 'stem'])
+    const target = question.value
+    const apply = question.apply
+    const name = module.name
+    setLanguage('en')
+    assert.equal(turkish.test(module.name), false, id + ' name')
+    assert.equal(turkish.test(module.description), false, id + ' description')
+    for (const label of Object.values(module.labels)) assert.equal(turkish.test(label), false, id + ' difficulty')
+    assert.equal(turkish.test(question.text), false, id + ' answer')
+    assert.equal(turkish.test(question.prompt ?? ''), false, id + ' prompt')
+    assert.equal(question.value, target)
+    assert.equal(question.apply, apply)
+    setLanguage('tr')
+    assert.equal(module.name, name)
+  }
+  setLanguage('en')
 })

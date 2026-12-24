@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { spectralFilter, type FilterType } from '../audio/effects/filter'
 import type { Level, Module } from './types'
 
@@ -15,14 +16,14 @@ const frequencies = [500, 750, 1000, 1500, 2000]
 const format = (value: number) => filters[value].name
 
 export const filterExpert: Module = {
-  name: 'Filter Expert: hangi filtre?',
-  description: 'B sesine uygulanan filtre türünü kulaktan tanı.',
+  get name() { return t('Filter Expert: hangi filtre?') },
+  get description() { return t('B sesine uygulanan filtre türünü kulaktan tanı.') },
   category: 'frequency',
   unit: '',
   labels: {
-    wide: 'Kolay: low-pass / high-pass',
-    medium: 'Orta: 4 filtre türü',
-    narrow: 'Zor: 6 filtre türü',
+    get wide() { return t('Kolay: low-pass / high-pass') },
+    get medium() { return t('Orta: 4 filtre türü') },
+    get narrow() { return t('Zor: 6 filtre türü') },
   },
   format,
   distance: (a, b) => a === b ? 0 : 1,
@@ -36,8 +37,8 @@ export const filterExpert: Module = {
     return {
       value,
       options,
-      prompt: 'B sesinde hangi filtre kullanıldı?',
-      text: `${format(value)} · ${frequency} Hz${shelf ? ' · −12 dB' : ''}`,
+      get prompt() { return t('B sesinde hangi filtre kullanıldı?') },
+      get text() { return `${format(value)} · ${frequency} Hz${shelf ? ' · −12 dB' : ''}` },
       apply: player => player.applyEffect(spectralFilter(type, frequency)),
     }
   },

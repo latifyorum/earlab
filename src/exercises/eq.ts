@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { equalizer } from '../audio/effects/eq'
 import { sign } from './random'
 import type { Level, Module } from './types'
@@ -25,11 +26,11 @@ function createEqExercise(config: EqConfig): Module {
   const span = Math.log2(max / min)
 
   return {
-    name: config.name,
-    description: config.description,
+    get name() { return config.name },
+    get description() { return config.description },
     category: 'frequency',
     timed: config.timed,
-    unit: 'oktav',
+    get unit() { return t('oktav') },
     scale: {
       min, max, span,
       step: 0.01,
@@ -49,7 +50,7 @@ function createEqExercise(config: EqConfig): Module {
       const gain = direction * config.gain[level]
       return {
         value: freq,
-        text: `${hz(freq)} ${gain > 0 ? 'boost' : 'cut'}`,
+        get text() { return `${hz(freq)} ${gain > 0 ? 'boost' : 'cut'}` },
         eqSettings: { frequency: freq, gain, q: config.q },
         apply: player => player.applyEffect(equalizer(freq, gain, config.q)),
       }
@@ -58,8 +59,8 @@ function createEqExercise(config: EqConfig): Module {
 }
 
 const standard: EqConfig = {
-  name: 'EQ: hangi frekans?',
-  description: 'Yükseltilen veya azaltılan frekansı bul.',
+  get name() { return t('EQ: hangi frekans?') },
+  get description() { return t('Yükseltilen veya azaltılan frekansı bul.') },
   target: [63, 12500],
   scale: [40, 20000],
   ticks: [63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000],
@@ -67,16 +68,16 @@ const standard: EqConfig = {
   gain: { wide: 12, medium: 9, narrow: 9 },
   q: 1.4,
   tolerance: { wide: 1, medium: 1 / 2, narrow: 1 / 3 },
-  labels: { wide: 'Geniş aralık, ±1 oktav', medium: 'Orta aralık, ±1/2 oktav', narrow: 'Dar aralık, ±1/3 oktav' },
-  region: f => `${f < 250 ? 'bas' : f < 1000 ? 'alt orta' : f < 4000 ? 'üst orta' : 'tiz'} bölgesi`,
+  labels: { get wide() { return t('Geniş aralık, ±1 oktav') }, get medium() { return t('Orta aralık, ±1/2 oktav') }, get narrow() { return t('Dar aralık, ±1/3 oktav') } },
+  region: f => t("{0} bölgesi", { '0': f < 250 ? t('bas') : f < 1000 ? t('alt orta') : f < 4000 ? t('üst orta') : t('tiz') }),
 }
 
 export const eq = createEqExercise(standard)
 
 export const sprint = createEqExercise({
   ...standard,
-  name: 'EQ sprint: 60 saniye',
-  description: '60 saniyede yükseltilen frekansları bul.',
+  get name() { return t('EQ sprint: 60 saniye') },
+  get description() { return t('60 saniyede yükseltilen frekansları bul.') },
   timed: 60,
   direction: 'boost',
 })
@@ -84,7 +85,7 @@ export const sprint = createEqExercise({
 export const bassDetective = createEqExercise({
   ...standard,
   name: 'Bass Detective: 30–250 Hz',
-  description: 'Bas bölgesinde yükseltilen veya azaltılan frekansı bul.',
+  get description() { return t('Bas bölgesinde yükseltilen veya azaltılan frekansı bul.') },
   target: [30, 250],
   scale: [20, 400],
   ticks: [25, 40, 63, 100, 160, 250, 315],
@@ -93,8 +94,8 @@ export const bassDetective = createEqExercise({
 
 export const kitCut = createEqExercise({
   ...standard,
-  name: 'Kit Cut: davulda hangi frekans azaltıldı?',
-  description: 'Yüklediğin davul kaydında EQ ile azaltılan frekansı bul.',
+  get name() { return t('Kit Cut: davulda hangi frekans azaltıldı?') },
+  get description() { return t('Yüklediğin davul kaydında EQ ile azaltılan frekansı bul.') },
   direction: 'cut',
 })
 
@@ -102,14 +103,14 @@ const knightGap: Record<Level, number> = { wide: 2, medium: 1, narrow: 0.5 }
 const sourceName = (index: number) => index === 0 ? 'A' : 'B'
 
 export const eqKnight: Module = {
-  name: 'EQ Knight: hangi ses eşleşiyor?',
-  description: 'Hedef EQ ayarını dinlediğin iki sesten biriyle eşleştir.',
+  get name() { return t('EQ Knight: hangi ses eşleşiyor?') },
+  get description() { return t('Hedef EQ ayarını dinlediğin iki sesten biriyle eşleştir.') },
   category: 'frequency',
-  listenLabels: ['A’yı dinle', 'B’yi dinle'],
+  get listenLabels(): [string, string] { return [t('A’yı dinle'), t('B’yi dinle')] },
   labels: {
-    wide: 'Kolay: 2 oktav fark',
-    medium: 'Orta: 1 oktav fark',
-    narrow: 'Zor: 1/2 oktav fark',
+    get wide() { return t('Kolay: 2 oktav fark') },
+    get medium() { return t('Orta: 1 oktav fark') },
+    get narrow() { return t('Zor: 1/2 oktav fark') },
   },
   unit: '',
   format: sourceName,
@@ -129,9 +130,9 @@ export const eqKnight: Module = {
     return {
       value,
       options: [0, 1],
-      prompt: `Hangi ses bu ayarla eşleşiyor? ${setting}`,
-      text: `${sourceName(value)} (${setting}). Diğer ses: ${frequencies[1 - value]} Hz`,
-      region: standard.region(target),
+      get prompt() { return t("Hangi ses bu ayarla eşleşiyor? {0}", { '0': setting }) },
+      get text() { return t("{0} ({1}). Diğer ses: {2} Hz", { '0': sourceName(value), '1': setting, '2': frequencies[1 - value] }) },
+      get region() { return standard.region(target) },
       apply: player => player.applyEffect({ ...b, dry: a.wet }),
     }
   },

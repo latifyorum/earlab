@@ -392,3 +392,6 @@ input.vertical-fader {
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 th, td { padding: 0.6rem; text-align: left; border-bottom: 1px solid #ccc; }
 #listenHint { font-size: 0.9rem; }
+footer { flex-wrap: wrap; }
+footer .language-picker { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+footer #language { width: auto; margin: 0; }

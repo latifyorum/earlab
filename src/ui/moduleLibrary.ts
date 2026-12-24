@@ -1,11 +1,12 @@
+import { t, onLanguageChange } from '../i18n'
 import { MODULES } from '../exercises'
 
 type ModuleId = keyof typeof MODULES
 const featured = [
-  { id: 'eq', title: 'EQ', description: 'Frekansları ayırt et' },
-  { id: 'drCompressor', title: 'Kompresör', description: 'Dinamikleri ayırt et' },
-  { id: 'reverbWizard', title: 'Reverb', description: 'Mekânı ve yankının uzamasını ayırt et' },
-  { id: 'stereohead', title: 'Stereo', description: 'Stereo genişliğini ayırt et' },
+  { id: 'eq', title: 'EQ', get description() { return t('Frekansları ayırt et') } },
+  { id: 'drCompressor', get title() { return t('Kompresör') }, get description() { return t('Dinamikleri ayırt et') } },
+  { id: 'reverbWizard', title: 'Reverb', get description() { return t('Mekânı ve yankının uzamasını ayırt et') } },
+  { id: 'stereohead', title: 'Stereo', get description() { return t('Stereo genişliğini ayırt et') } },
 ] as const
 
 function diagram(id: ModuleId) {
@@ -87,6 +88,10 @@ export class ModuleLibrary {
       title.textContent = preview?.title ?? module.name
       const description = document.createElement('span')
       description.textContent = preview?.description ?? module.description
+      onLanguageChange(() => {
+        title.textContent = preview?.title ?? module.name
+        description.textContent = preview?.description ?? module.description
+      })
       card.append(title, description)
       if (preview) card.append(diagram(preview.id))
       card.onclick = () => select(id as ModuleId)

@@ -1,3 +1,4 @@
+import { t, onLanguageChange } from '../i18n'
 import type { Point } from '../exercises/types'
 
 export class PositionPad {
@@ -13,6 +14,7 @@ export class PositionPad {
   private locked = true
 
   constructor(answer: (point: Point) => void) {
+    onLanguageChange(() => this.move(this.value))
     this.confirm.onclick = () => { if (!this.locked) answer({ ...this.value }) }
     this.pad.onpointerdown = event => {
       if (this.locked) return
@@ -73,7 +75,7 @@ export class PositionPad {
     this.place(this.tolerance, this.value)
     const text = this.format(this.value)
     this.readout.textContent = text
-    this.pad.setAttribute('aria-label', `Konum seçim alanı. ${text}`)
+    this.pad.setAttribute('aria-label', t("Konum seçim alanı. {0}", { '0': text }))
   }
 
   private place(element: HTMLElement, point: Point) {

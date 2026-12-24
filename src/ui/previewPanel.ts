@@ -1,4 +1,5 @@
 import { knob } from './knob'
+import { t, onLanguageChange } from '../i18n'
 
 export class PreviewPanel<T extends Record<keyof T, number>> {
   private panel: HTMLElement
@@ -11,6 +12,7 @@ export class PreviewPanel<T extends Record<keyof T, number>> {
     reset: (value: number) => void
   }[]
   private locked = true
+  private statusKey = ''
   dirty = false
 
   constructor(prefix: string, controls: readonly { key: keyof T; name: string; values: readonly number[]; unit: string }[], answer: (settings: T) => void, useKnobs = false) {
@@ -23,15 +25,19 @@ export class PreviewPanel<T extends Record<keyof T, number>> {
       this.message('Yeni ayarları duymak için B’yi dinle.')
       this.updateConfirm()
     }
-    this.controls = controls.map(({ key, name, values, unit }) => {
+    this.controls = controls.map(control => {
+      const { key, values, unit } = control
       const id = prefix + '-' + String(key)
       if (useKnobs) {
-        const control = knob(id, name, values, unit, change)
-        fields.append(control.label)
-        return { key, ...control }
+        const dial = knob(id, () => control.name, values, unit, change)
+        fields.append(dial.label)
+        return { key, ...dial }
       }
       const label = document.createElement('label')
-      label.textContent = name
+      const title = document.createElement('span')
+      title.textContent = control.name
+      onLanguageChange(() => { title.textContent = control.name })
+      label.append(title)
       const select = document.createElement('select')
       select.id = id
       for (const value of values) select.add(new Option(value + unit, String(value)))
@@ -46,6 +52,7 @@ export class PreviewPanel<T extends Record<keyof T, number>> {
       }
     })
     this.confirm.onclick = () => answer(this.read())
+    onLanguageChange(() => this.message(this.statusKey))
   }
 
   show(visible: boolean) { this.panel.hidden = !visible }
@@ -62,7 +69,8 @@ export class PreviewPanel<T extends Record<keyof T, number>> {
   }
 
   message(text: string) {
-    this.status.textContent = text
+    this.statusKey = text
+    this.status.textContent = t(text)
     this.status.hidden = !text
   }
 

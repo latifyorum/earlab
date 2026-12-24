@@ -1,0 +1,186 @@
+export type Language = 'en' | 'tr'
+const storageKey = 'earlab.language'
+export function savedLanguage(): Language {
+  try { return localStorage.getItem(storageKey) === 'tr' ? 'tr' : 'en' } catch { return 'en' }
+}
+let language: Language = savedLanguage()
+const listeners = new Set<() => void>()
+export const getLanguage = () => language
+export const locale = () => language === 'tr' ? 'tr-TR' : 'en-US'
+
+// Turkish source messages are also the Turkish catalog. Keep placeholders in both versions.
+export const english: Record<string, string> = {
+  'EARLAB · Kulak antrenmanı': 'EARLAB · Ear training',
+  'Kulak antrenmanı': 'Ear training',
+  'Egzersizler': 'Exercises', 'Ayarlar': 'Settings', 'Toplam puan': 'Total points',
+  'Modül': 'Module', 'Diğer egzersizler': 'More exercises', 'Tur ayarları': 'Round settings',
+  'Kulaklık ya da monitör kullan. Sesi düşükten başlat.': 'Use headphones or monitors. Start at a low volume.',
+  'Geçmişime göre zorluğu otomatik seç': 'Choose difficulty automatically from my history',
+  'Zorluk': 'Difficulty', 'Kolay': 'Easy', 'Orta': 'Medium', 'Zor': 'Hard',
+  "Kendi loop'un (boş bırakırsan pink noise)": 'Your loop (leave empty for pink noise)',
+  '2–6 hizalı stem seç (en fazla ilk 30 saniye çalınır)': 'Choose 2–6 aligned stems (up to the first 30 seconds)',
+  'İkinci loop (boş bırakırsan dinamik pink noise)': 'Second loop (leave empty for dynamic pink noise)',
+  'Kit Cut için kendi davul kaydını yükle. Bu modülde dosya zorunludur.': 'Upload your own drum recording for Kit Cut. This module requires a file.',
+  'Dr. Compressor için belirgin transientleri ve dinamik farkları olan kısa bir drum veya pluck loop kullan. Dosyanın başı ve sonu döngüye uygun olmalı.': 'For compressor exercises, use a short drum or pluck loop with clear transients and dynamic variation. The start and end should loop smoothly.',
+  'Puan nasıl hesaplanır?': 'How is scoring calculated?',
+  'Tur puanı = max(0, (ham ortalama − kör tahmin tabanı) / (100 − kör tahmin tabanı) × 100). Taban, her modül ve zorluk için başlangıç ayarlarını değiştirmeyen botun ortalamasıdır; seçenekli sorularda eşit olasılıklı tahmin kullanılır. Simülasyon 40.000 sessiz örnekle hesaplanır.': 'Round score = max(0, (raw average − blind baseline) / (100 − blind baseline) × 100). The baseline is the average for unchanged initial controls in each module and difficulty; multiple-choice questions use uniform guessing. Calibration uses 40,000 silent samples.',
+  'Tur bitince toplamına tur puanı × yanıt sayısı × zorluk katsayısı eklenir (kolay 1, orta 1,5, zor 2). Erken bitirdiğin turlar da kaydedilir. Eski toplam puanın korunur.': 'At the end of a round, round score × answers × difficulty multiplier is added to your total (easy 1, medium 1.5, hard 2). Rounds ended early are saved too. Your previous total is preserved.',
+  'Sprint puanı, düzeltilmiş ortalama × min(yanıt sayısı / 10, 1) olarak hesaplanır. 60 saniyede 100 puan için en az 10 tam isabet gerekir. Süre yükleme ve geri bildirim sırasında durur.': 'Sprint score is the adjusted average × min(answers / 10, 1). Scoring 100 points in 60 seconds requires at least 10 perfect answers. The clock pauses during loading and feedback.',
+  'Otomatik zorluk, aynı seviyede tamamlanmış son 3 turun ortalaması 75 ve üzerindeyse yükselir, 30 altındaysa düşer. Zorluğu elle seçebilirsin.': 'Automatic difficulty increases when the last 3 completed rounds at the same level average at least 75, and decreases below 30. You can also choose difficulty manually.',
+  'Seçmeli sorularda ve tam eşleşme gereken ayarlarda doğru yanıt 100, yanlış yanıt 0 puandır. Toleranslı ayarlarda tam isabet 100 puandır. Sapma arttıkça puan doğrusal azalır ve toleransın üç katında sıfıra iner.': 'Multiple-choice questions and exact-match settings award 100 for a correct answer and 0 for an incorrect one. For settings with a tolerance, a perfect match scores 100. Points decrease linearly with error, reaching zero at three times the tolerance.',
+  'Birden fazla ayar varsa puanlarının ortalaması alınır. Yanıtın doğru sayılması için her ayar tolerans içinde kalmalıdır.': 'Scores are averaged across settings. Every setting must be within tolerance for an answer to count as correct.',
+  'Modül geçmişi': 'Module history', 'Tarih': 'Date', 'Puan (değişim)': 'Score (change)',
+  'Yanıt': 'Answers', 'Durum': 'Status', 'Turu başlat': 'Start round',
+  'Yanıtlamadan önce B’yi en az 0,8 saniye dinle.': 'Listen to B for at least 0.8 seconds before answering.',
+  'Tahmin skalası': 'Answer scale', 'Frekans tahmini': 'Frequency estimate',
+  'Uzak': 'Far', 'Sol': 'Left', 'Sağ': 'Right', 'Yakın': 'Near',
+  'Konum seçim alanı': 'Position selection area', 'Tahmini onayla': 'Confirm estimate',
+  'Frekans': 'Frequency', 'frekans': 'frequency', 'EQ ayarını onayla': 'Confirm EQ settings',
+  'Kompresör ayarını onayla': 'Confirm compressor settings', 'Miksi onayla': 'Confirm mix',
+  'Reverb ayarını onayla': 'Confirm reverb settings', 'Turu bitir': 'End round',
+  'Bu tur kazanılan': 'Earned this round', 'Yeni tur': 'New round', 'Ana ses': 'Master volume',
+  'Dil': 'Language', 'Tur sonucu': 'Round results', 'EQ Antrenmanı': 'EQ training',
+  'A: orijinal': 'A: original', 'B: işlenmiş': 'B: processed',
+  'A · Orijinal': 'A · Original', 'B · İşlenmiş': 'B · Processed',
+  'Tamamlandı': 'Completed', 'Erken bitti': 'Ended early',
+  '{0} puan · {1} kayıtlı tur': '{0} points · {1} saved rounds',
+  'Bu modülde henüz tur kaydı yok.': 'No saved rounds for this module yet.',
+  'Önerilen seviye: {0}': 'Recommended difficulty: {0}',
+  'Kalan: {0} sn, doğru: {1}': 'Time left: {0} s, correct: {1}',
+  'Soru {0}/{1}, doğru: {2}': 'Question {0}/{1}, correct: {2}',
+  '{0} · Tur puanı {1}/100': '{0} · Round score {1}/100',
+  'Threshold (kaynak peak’ine göre)': 'Threshold (relative to source peak)',
+  'B hazırlanıyor…': 'Preparing B…', 'B sesi hazırlanamadı. Tekrar dene.': 'Could not prepare B. Try again.',
+  'Hangi frekans yükseltildi veya azaltıldı?': 'Which frequency was boosted or cut?',
+  'Ses işlenemedi. Turu yeniden başlatmayı dene.': 'Could not process the audio. Try restarting the round.',
+  ' Sapman: {0} {1}.': ' Your error: {0} {1}.',
+  'Doğru': 'Correct', 'Yanlış': 'Incorrect',
+  '{0} · {1}/100 ham puan. Cevap: {2}.{3}': '{0} · {1}/100 raw score. Answer: {2}.{3}',
+  'Sonucu gör': 'View results', 'Sonraki soru': 'Next question',
+  '{0}/100 puan · {1}/{2} doğru': '{0}/100 points · {1}/{2} correct',
+  'Puan hesaplanmadı. Hiç soru yanıtlamadın.': 'No score calculated. You did not answer any questions.',
+  'Ham ortalama: {0}/100 · Kör tahmin tabanı: {1}/100': 'Raw average: {0}/100 · Blind baseline: {1}/100',
+  ' · Hız hedefi: {0}/10 soru': ' · Speed target: {0}/10 questions',
+  'Ortalama sapma: {0} {1}.': 'Average error: {0} {1}.',
+  'En çok kaçırdığın: {0}.': 'Most missed: {0}.',
+  '{0} yerine {1} dedin · {2}/100 puan': '{1} instead of {0} · {2}/100 points',
+  'Kit Cut için bir davul kaydı yükle.': 'Upload a drum recording for Kit Cut.',
+  'Balance Memory için 2–{0} stem seç.': 'Choose 2–{0} stems for Balance Memory.',
+  'Ses açılamadı. WAV ya da MP3 dosyası dene.': 'Could not open the audio. Try a WAV or MP3 file.',
+  'puan': 'points', 'birim': 'units', 'oktav': 'octaves', 'alan birimi': 'area units',
+  'Balance Memory: miksi eşleştir': 'Balance Memory: match the mix',
+  'Hedef miksteki stem seviyelerini kendi miksinde yeniden oluştur.': 'Recreate the stem levels of the target mix in your own mix.',
+  'A: hedef miks': 'A: target mix', 'B: senin miksin': 'B: your mix',
+  'Kolay: ±4 dB': 'Easy: ±4 dB', 'Orta: ±2 dB': 'Medium: ±2 dB', 'Zor: ±1 dB': 'Hard: ±1 dB',
+  'A’daki hedef miksi dinle. B’deki stem seviyelerini fader’larla eşleştir.': 'Listen to the target mix in A. Match the stem levels in B using the faders.',
+  'Sapma: {0}.': 'Error: {0}.', 'Kademe sapması: {0}.': 'Step error: {0}.',
+  'Compressionist: kompresör ayarını eşleştir': 'Compressionist: match the compressor settings',
+  'A sesindeki kompresyonu B üzerinde yeniden oluştur.': 'Recreate the compression in A using B.',
+  'A: hedef kompresyon': 'A: target compression', 'B: ayarlarını dinle': 'B: audition your settings',
+  'Kolay: ±2 kademe': 'Easy: ±2 steps', 'Orta: ±1 kademe': 'Medium: ±1 step', 'Zor: tam eşleşme': 'Hard: exact match',
+  'A’daki kompresyonu dört ayarla eşleştir. Değişiklikten sonra B’yi dinle.': 'Match the compression in A using four controls. Listen to B after making changes.',
+  'Dr. Compressor: hangi ratio?': 'Dr. Compressor: which ratio?',
+  'B sesindeki dinamik sıkıştırmanın oranını tahmin et.': 'Estimate the compression ratio applied to B.',
+  'Kolay: hafif / yoğun kompresyon': 'Easy: light / heavy compression',
+  'Orta: orta / yoğun kompresyon': 'Medium: moderate / heavy compression',
+  'Zor: birbirine yakın ratio': 'Hard: similar ratios',
+  'hafif': 'light', 'orta': 'moderate', 'yoğun': 'heavy',
+  'B sesinde hangi kompresyon oranı (ratio) kullanıldı?': 'Which compression ratio was used in B?',
+  'Kolay: uzak değerler': 'Easy: widely spaced values', 'Orta: orta fark': 'Medium: moderate difference', 'Zor: yakın değerler': 'Hard: similar values',
+  'hangi threshold?': 'which threshold?', 'hangi attack?': 'which attack?', 'hangi release?': 'which release?',
+  'Kompresyonun başladığı seviyeyi tahmin et.': 'Estimate the level at which compression starts.',
+  'B sesinde threshold kaynak peak seviyesinin kaç dB altında?': 'How many dB below the source peak is the threshold in B?',
+  'Kompresörün transientlere ne kadar hızlı tepki verdiğini tahmin et.': 'Estimate how quickly the compressor reacts to transients.',
+  'B sesinde hangi attack süresi kullanıldı?': 'Which attack time was used in B?',
+  'Kompresörün sinyal azaldıktan sonra ne kadar hızlı toparlandığını tahmin et.': 'Estimate how quickly the compressor recovers after the signal falls.',
+  'B sesinde hangi release süresi kullanıldı?': 'Which release time was used in B?',
+  'Delay Control: kaç ms?': 'Delay Control: how many ms?',
+  'B’de ilk ses ile yankısı arasındaki süreyi seç.': 'Choose the time between the initial sound and its echo in B.',
+  'Kolay: seçenekler 300 ms ayrı': 'Easy: options 300 ms apart', 'Orta: seçenekler 150 ms ayrı': 'Medium: options 150 ms apart', 'Zor: seçenekler 50 ms ayrı': 'Hard: options 50 ms apart',
+  'kısa gecikmeler': 'short delays', 'orta gecikmeler': 'medium delays', 'uzun gecikmeler': 'long delays',
+  'Distorted Reality: kaç dB drive?': 'Distorted Reality: how much drive?',
+  'A ve B seslerini karşılaştırıp B’ye uygulanan drive miktarını seç.': 'Compare A and B, then choose the amount of drive applied to B.',
+  'Kolay: seçenekler 24 dB ayrı': 'Easy: options 24 dB apart', 'Orta: seçenekler 12 dB ayrı': 'Medium: options 12 dB apart', 'Zor: seçenekler 6 dB ayrı': 'Hard: options 6 dB apart',
+  'düşük drive': 'low drive', 'orta drive': 'medium drive', 'yüksek drive': 'high drive',
+  'EQ: hangi frekans?': 'EQ: which frequency?',
+  'Yükseltilen veya azaltılan frekansı bul.': 'Find the frequency that was boosted or cut.',
+  'Geniş aralık, ±1 oktav': 'Wide range, ±1 octave', 'Orta aralık, ±1/2 oktav': 'Medium range, ±1/2 octave', 'Dar aralık, ±1/3 oktav': 'Narrow range, ±1/3 octave',
+  '{0} bölgesi': '{0} region', 'bas': 'bass', 'alt orta': 'low mids', 'üst orta': 'high mids', 'tiz': 'treble',
+  'EQ sprint: 60 saniye': 'EQ sprint: 60 seconds', '60 saniyede yükseltilen frekansları bul.': 'Find the boosted frequencies in 60 seconds.',
+  'Bas bölgesinde yükseltilen veya azaltılan frekansı bul.': 'Find the boosted or cut frequency in the bass range.',
+  'Kit Cut: davulda hangi frekans azaltıldı?': 'Kit Cut: which drum frequency was cut?',
+  'Yüklediğin davul kaydında EQ ile azaltılan frekansı bul.': 'Find the frequency cut by the EQ in your uploaded drum recording.',
+  'EQ Knight: hangi ses eşleşiyor?': 'EQ Knight: which sound matches?',
+  'Hedef EQ ayarını dinlediğin iki sesten biriyle eşleştir.': 'Match the target EQ settings to one of the two sounds.',
+  'A’yı dinle': 'Listen to A', 'B’yi dinle': 'Listen to B',
+  'Kolay: 2 oktav fark': 'Easy: 2 octaves apart', 'Orta: 1 oktav fark': 'Medium: 1 octave apart', 'Zor: 1/2 oktav fark': 'Hard: 1/2 octave apart',
+  'Hangi ses bu ayarla eşleşiyor? {0}': 'Which sound matches these settings? {0}',
+  '{0} ({1}). Diğer ses: {2} Hz': '{0} ({1}). Other sound: {2} Hz',
+  'Feedback Eliminator: rezonans nerede?': 'Feedback Eliminator: where is the resonance?',
+  'B sesindeki dar bantlı rezonansı bul ve hangi frekansı kesmen gerektiğini seç.': 'Find the narrow-band resonance in B and choose which frequency to cut.',
+  'alt orta bölge': 'low-mid region', 'üst orta bölge': 'high-mid region', 'tiz bölge': 'treble region',
+  'B sesindeki rezonansı gidermek için hangi frekansı kesmelisin?': 'Which frequency should you cut to remove the resonance in B?',
+  'Filter Expert: hangi filtre?': 'Filter Expert: which filter?', 'B sesine uygulanan filtre türünü kulaktan tanı.': 'Identify the filter type applied to B by ear.',
+  'Kolay: low-pass / high-pass': 'Easy: low-pass / high-pass', 'Orta: 4 filtre türü': 'Medium: 4 filter types', 'Zor: 6 filtre türü': 'Hard: 6 filter types',
+  'B sesinde hangi filtre kullanıldı?': 'Which filter was used in B?',
+  'Level: kaç dB fark?': 'Level: how many dB apart?', 'A ve B arasındaki seviye farkını seç.': 'Choose the level difference between A and B.',
+  'Kolay: seçenekler 6 dB ayrı': 'Easy: options 6 dB apart', 'Orta: 3 dB ayrı': 'Medium: 3 dB apart', 'Zor: 1.5 dB ayrı': 'Hard: 1.5 dB apart',
+  '{0} farklar': '{0} differences', 'küçük': 'small', 'büyük': 'large',
+  'EQ Mirror: EQ ayarını eşleştir': 'EQ Mirror: match the EQ settings', 'A sesindeki EQ ayarını B üzerinde yeniden oluştur.': 'Recreate the EQ settings in A using B.',
+  'A: hedef EQ': 'A: target EQ', 'B: senin EQ’n': 'B: your EQ',
+  'Kolay: geniş tolerans': 'Easy: wide tolerance', 'Orta: orta tolerans': 'Medium: moderate tolerance', 'Zor: dar tolerans': 'Hard: narrow tolerance',
+  'A’yı dinle, B’nin frekans, gain ve Q ayarlarını eşleştir.': 'Listen to A, then match the frequency, gain and Q settings in B.',
+  'Sapma: {0} oktav, {1} dB, Q {2} oktav.': 'Error: {0} octaves, {1} dB, Q {2} octaves.',
+  'Pan: ses nerede?': 'Pan: where is the sound?', 'Sesin stereo alandaki konumunu bul.': 'Find the position of the sound in the stereo field.',
+  'Geniş aralık, ±25': 'Wide range, ±25', 'Orta aralık, ±15': 'Medium range, ±15', 'Dar aralık, ±8': 'Narrow range, ±8',
+  'Merkez': 'Center', 'merkeze yakın konumlar': 'positions near the center', 'orta açıklıklar': 'moderate pan positions', 'uç konumlar': 'extreme pan positions',
+  '{0} sn': '{0} s', 'Reverb Wizard: kaç saniye?': 'Reverb Wizard: how many seconds?',
+  'B sesindeki reverb kuyruğunun RT60 süresini tahmin et.': 'Estimate the RT60 duration of the reverb tail in B.',
+  'Kolay: seçenekler 1,2 sn ayrı': 'Easy: options 1.2 s apart', 'Orta: seçenekler 0,6 sn ayrı': 'Medium: options 0.6 s apart', 'Zor: seçenekler 0,2 sn ayrı': 'Hard: options 0.2 s apart',
+  'kısa reverb': 'short reverb', 'orta reverb': 'medium reverb', 'uzun reverb': 'long reverb',
+  'B sesindeki reverb süresi (RT60) ne kadar?': 'What is the reverb duration (RT60) in B?',
+  'Reverb seviyesi': 'Reverb level', 'Reverbonist: reverb ayarını eşleştir': 'Reverbonist: match the reverb settings',
+  'Hedef reverb’ün süresini, pre-delay’ini ve seviyesini eşleştir.': 'Match the duration, pre-delay and level of the target reverb.',
+  'A: hedef reverb': 'A: target reverb', 'A’yı dinle ve hedef reverb ayarlarını eşleştir. Değişiklikten sonra B’yi dinle.': 'Listen to A and match the target reverb settings. Listen to B after making changes.',
+  '{0} · Mesafe {1}/100': '{0} · Distance {1}/100',
+  'Sonar Beast: sesin konumu nerede?': 'Sonar Beast: where is the sound?',
+  'B sesinin yatay konumunu ve algılanan mesafesini iki boyutlu alanda tahmin et.': 'Estimate the horizontal position and perceived distance of B on a two-dimensional plane.',
+  'A: merkez / yakın': 'A: center / near', 'B: hedef konum': 'B: target position',
+  'Geniş: 24 birim yarıçap': 'Wide: 24-unit radius', 'Orta: 16 birim yarıçap': 'Medium: 16-unit radius', 'Dar: 10 birim yarıçap': 'Narrow: 10-unit radius',
+  'sol': 'left', 'sağ': 'right', 'yakın': 'near', 'uzak': 'far', 'orta mesafe': 'medium distance',
+  'B sesinin sağ-sol konumunu ve mesafesini işaretle.': 'Mark the left–right position and distance of B.',
+  '{0} birim': '{0} units', 'Stereohead: stereo açıklık ne kadar?': 'Stereohead: how wide is the stereo image?',
+  'İki sesin panorama konumları arasındaki mesafeyi tahmin et.': 'Estimate the distance between the pan positions of the two sounds.',
+  'A: iki ses merkezde': 'A: both sounds centered', 'B: stereo açıklık': 'B: stereo width',
+  'Kolay: seçenekler 80 birim ayrı': 'Easy: options 80 units apart', 'Orta: seçenekler 40 birim ayrı': 'Medium: options 40 units apart', 'Zor: seçenekler 20 birim ayrı': 'Hard: options 20 units apart',
+  'dar açıklık': 'narrow width', 'orta açıklık': 'medium width', 'geniş açıklık': 'wide width',
+  'B sesindeki iki kaynağın panorama konumları arasında kaç birim var?': 'How many units separate the pan positions of the two sources in B?',
+  '{0}, referans': '{0}, reference', 'Referans · 0 dB': 'Reference · 0 dB',
+  'Frekansları ayırt et': 'Recognize frequencies', 'Kompresör': 'Compressor', 'Dinamikleri ayırt et': 'Recognize dynamics',
+  'Mekânı ve yankının uzamasını ayırt et': 'Recognize space and reverb decay', 'Stereo genişliğini ayırt et': 'Recognize stereo width',
+  'Konum seçim alanı. {0}': 'Position selection area. {0}',
+  'Yeni ayarları duymak için B’yi dinle.': 'Listen to B to audition the new settings.',
+}
+
+export function t(source: string, values: Record<string, string | number> = {}) {
+  const message = language === 'en' ? english[source] ?? source : source
+  return message.replace(/\{(\w+)\}/g, (placeholder, key: string) => String(values[key] ?? placeholder))
+}
+
+export function onLanguageChange(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+export function setLanguage(next: Language) {
+  if (next !== 'en' && next !== 'tr') return
+  language = next
+  try { localStorage.setItem(storageKey, next) } catch { /* Keep the preference for this session. */ }
+  for (const listener of listeners) listener()
+}
+
+export function translateDocument() {
+  document.documentElement.lang = language
+  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n]')) element.textContent = t(element.dataset.i18n!)
+  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n-label]')) element.setAttribute('aria-label', t(element.dataset.i18nLabel!))
+}

@@ -1,78 +1,78 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EARLAB · Kulak antrenmanı</title>
+<title data-i18n="EARLAB · Kulak antrenmanı">EARLAB · Ear training</title>
 </head>
 <body>
 <main>
   <header class="app-header">
     <strong class="wordmark">EARLAB</strong>
-    <span id="sectionLabel">Egzersizler</span>
-    <button id="settingsLink" type="button">Ayarlar</button>
+    <span id="sectionLabel"><span data-i18n="Egzersizler">Exercises</span></span>
+    <button id="settingsLink" type="button"><span data-i18n="Ayarlar">Settings</span></button>
     <span id="roundCount" hidden></span>
   </header>
   <section id="setup">
-    <h1>Kulak antrenmanı</h1>
-    <p class="points-summary">Toplam puan <strong id="libraryPoints">0</strong></p>
-    <h2>Egzersizler</h2>
-    <select id="module" aria-label="Modül" hidden></select>
+    <h1><span data-i18n="Kulak antrenmanı">Ear training</span></h1>
+    <p class="points-summary"><span data-i18n="Toplam puan">Total points</span> <strong id="libraryPoints">0</strong></p>
+    <h2><span data-i18n="Egzersizler">Exercises</span></h2>
+    <select id="module" aria-label="Module" data-i18n-label="Modül" hidden></select>
     <div id="featuredModules" class="module-grid"></div>
     <details id="moreExercises" class="disclosure">
-      <summary>Diğer egzersizler <span id="extraSelection" hidden></span></summary>
+      <summary><span data-i18n="Diğer egzersizler">More exercises</span> <span id="extraSelection" hidden></span></summary>
       <div id="otherModules" class="module-grid"></div>
     </details>
     <details id="setupOptions" class="disclosure">
-    <summary>Tur ayarları</summary>
-    <p>Kulaklık ya da monitör kullan. Sesi düşükten başlat.</p>
-    <label><input id="adaptive" type="checkbox" checked> Geçmişime göre zorluğu otomatik seç</label>
+    <summary><span data-i18n="Tur ayarları">Round settings</span></summary>
+    <p><span data-i18n="Kulaklık ya da monitör kullan. Sesi düşükten başlat.">Use headphones or monitors. Start at a low volume.</span></p>
+    <label><input id="adaptive" type="checkbox" checked> <span data-i18n="Geçmişime göre zorluğu otomatik seç">Choose difficulty automatically from my history</span></label>
     <p id="adaptiveHint"></p>
     <div class="difficulty">
-      <label for="level">Zorluk</label>
+      <label for="level"><span data-i18n="Zorluk">Difficulty</span></label>
       <output id="levelDescription" for="level"></output>
       <input id="level" type="range" min="0" max="2" step="1" value="0">
       <div id="levelNames" aria-hidden="true">
-        <span>Kolay</span><span>Orta</span><span>Zor</span>
+        <span><span data-i18n="Kolay">Easy</span></span><span><span data-i18n="Orta">Medium</span></span><span><span data-i18n="Zor">Hard</span></span>
       </div>
     </div>
-    <label id="primarySource">Kendi loop'un (boş bırakırsan pink noise)
+    <label id="primarySource"><span data-i18n="Kendi loop'un (boş bırakırsan pink noise)">Your loop (leave empty for pink noise)</span>
       <input id="file" type="file" accept="audio/*">
     </label>
-    <label id="stemSource" hidden>2–6 hizalı stem seç (en fazla ilk 30 saniye çalınır)
+    <label id="stemSource" hidden><span data-i18n="2–6 hizalı stem seç (en fazla ilk 30 saniye çalınır)">Choose 2–6 aligned stems (up to the first 30 seconds)</span>
       <input id="stemFiles" type="file" multiple accept="audio/*">
     </label>
-    <label id="secondSource" hidden>İkinci loop (boş bırakırsan dinamik pink noise)
+    <label id="secondSource" hidden><span data-i18n="İkinci loop (boş bırakırsan dinamik pink noise)">Second loop (leave empty for dynamic pink noise)</span>
       <input id="file2" type="file" accept="audio/*">
     </label>
-    <p id="kitHint" hidden>Kit Cut için kendi davul kaydını yükle. Bu modülde dosya zorunludur.</p>
-    <p id="sourceHint" hidden>Dr. Compressor için belirgin transientleri ve dinamik farkları olan kısa bir drum veya pluck loop kullan. Dosyanın başı ve sonu döngüye uygun olmalı.</p>
+    <p id="kitHint" hidden><span data-i18n="Kit Cut için kendi davul kaydını yükle. Bu modülde dosya zorunludur.">Upload your own drum recording for Kit Cut. This module requires a file.</span></p>
+    <p id="sourceHint" hidden><span data-i18n="Dr. Compressor için belirgin transientleri ve dinamik farkları olan kısa bir drum veya pluck loop kullan. Dosyanın başı ve sonu döngüye uygun olmalı.">For compressor exercises, use a short drum or pluck loop with clear transients and dynamic variation. The start and end should loop smoothly.</span></p>
     <details>
-      <summary>Puan nasıl hesaplanır?</summary>
-      <p>Tur puanı = max(0, (ham ortalama − kör tahmin tabanı) / (100 − kör tahmin tabanı) × 100). Taban, her modül ve zorluk için başlangıç ayarlarını değiştirmeyen botun ortalamasıdır; seçenekli sorularda eşit olasılıklı tahmin kullanılır. Simülasyon 40.000 sessiz örnekle hesaplanır.</p>
-      <p>Tur bitince toplamına tur puanı × yanıt sayısı × zorluk katsayısı eklenir (kolay 1, orta 1,5, zor 2). Erken bitirdiğin turlar da kaydedilir. Eski toplam puanın korunur.</p>
-      <p>Sprint puanı, düzeltilmiş ortalama × min(yanıt sayısı / 10, 1) olarak hesaplanır. 60 saniyede 100 puan için en az 10 tam isabet gerekir. Süre yükleme ve geri bildirim sırasında durur.</p>
-      <p>Otomatik zorluk, aynı seviyede tamamlanmış son 3 turun ortalaması 75 ve üzerindeyse yükselir, 30 altındaysa düşer. Zorluğu elle seçebilirsin.</p>
-      <p>Seçmeli sorularda ve tam eşleşme gereken ayarlarda doğru yanıt 100, yanlış yanıt 0 puandır. Toleranslı ayarlarda tam isabet 100 puandır. Sapma arttıkça puan doğrusal azalır ve toleransın üç katında sıfıra iner.</p>
-      <p>Birden fazla ayar varsa puanlarının ortalaması alınır. Yanıtın doğru sayılması için her ayar tolerans içinde kalmalıdır.</p>
+      <summary><span data-i18n="Puan nasıl hesaplanır?">How is scoring calculated?</span></summary>
+      <p><span data-i18n="Tur puanı = max(0, (ham ortalama − kör tahmin tabanı) / (100 − kör tahmin tabanı) × 100). Taban, her modül ve zorluk için başlangıç ayarlarını değiştirmeyen botun ortalamasıdır; seçenekli sorularda eşit olasılıklı tahmin kullanılır. Simülasyon 40.000 sessiz örnekle hesaplanır.">Round score = max(0, (raw average − blind baseline) / (100 − blind baseline) × 100). The baseline is the average for unchanged initial controls in each module and difficulty; multiple-choice questions use uniform guessing. Calibration uses 40,000 silent samples.</span></p>
+      <p><span data-i18n="Tur bitince toplamına tur puanı × yanıt sayısı × zorluk katsayısı eklenir (kolay 1, orta 1,5, zor 2). Erken bitirdiğin turlar da kaydedilir. Eski toplam puanın korunur.">At the end of a round, round score × answers × difficulty multiplier is added to your total (easy 1, medium 1.5, hard 2). Rounds ended early are saved too. Your previous total is preserved.</span></p>
+      <p><span data-i18n="Sprint puanı, düzeltilmiş ortalama × min(yanıt sayısı / 10, 1) olarak hesaplanır. 60 saniyede 100 puan için en az 10 tam isabet gerekir. Süre yükleme ve geri bildirim sırasında durur.">Sprint score is the adjusted average × min(answers / 10, 1). Scoring 100 points in 60 seconds requires at least 10 perfect answers. The clock pauses during loading and feedback.</span></p>
+      <p><span data-i18n="Otomatik zorluk, aynı seviyede tamamlanmış son 3 turun ortalaması 75 ve üzerindeyse yükselir, 30 altındaysa düşer. Zorluğu elle seçebilirsin.">Automatic difficulty increases when the last 3 completed rounds at the same level average at least 75, and decreases below 30. You can also choose difficulty manually.</span></p>
+      <p><span data-i18n="Seçmeli sorularda ve tam eşleşme gereken ayarlarda doğru yanıt 100, yanlış yanıt 0 puandır. Toleranslı ayarlarda tam isabet 100 puandır. Sapma arttıkça puan doğrusal azalır ve toleransın üç katında sıfıra iner.">Multiple-choice questions and exact-match settings award 100 for a correct answer and 0 for an incorrect one. For settings with a tolerance, a perfect match scores 100. Points decrease linearly with error, reaching zero at three times the tolerance.</span></p>
+      <p><span data-i18n="Birden fazla ayar varsa puanlarının ortalaması alınır. Yanıtın doğru sayılması için her ayar tolerans içinde kalmalıdır.">Scores are averaged across settings. Every setting must be within tolerance for an answer to count as correct.</span></p>
     </details>
     </details>
-    <details class="disclosure"><summary>Modül geçmişi</summary>
+    <details class="disclosure"><summary><span data-i18n="Modül geçmişi">Module history</span></summary>
       <p id="historySummary"></p>
-      <div class="history-scroll"><table><thead><tr><th>Tarih</th><th>Zorluk</th><th>Puan (değişim)</th><th>Yanıt</th><th>Durum</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+      <div class="history-scroll"><table><thead><tr><th><span data-i18n="Tarih">Date</span></th><th><span data-i18n="Zorluk">Difficulty</span></th><th><span data-i18n="Puan (değişim)">Score (change)</span></th><th><span data-i18n="Yanıt">Answers</span></th><th><span data-i18n="Durum">Status</span></th></tr></thead><tbody id="historyRows"></tbody></table></div>
     </details>
-    <button id="start" class="primary">Turu başlat</button>
+    <button id="start" class="primary"><span data-i18n="Turu başlat">Start round</span></button>
   </section>
   <section id="quiz" aria-labelledby="sectionLabel" hidden>
     <div id="roundSegments" aria-hidden="true" hidden></div>
     <p id="progress"></p>
     <h1 id="prompt" hidden></h1>
-    <div class="ab"><button id="a">A: orijinal</button><button id="b">B: işlenmiş</button></div>
-    <p id="listenHint" role="status">Yanıtlamadan önce B’yi en az 0,8 saniye dinle.</p>
+    <div class="ab"><button id="a"><span data-i18n="A: orijinal">A: original</span></button><button id="b"><span data-i18n="B: işlenmiş">B: processed</span></button></div>
+    <p id="listenHint" role="status"><span data-i18n="Yanıtlamadan önce B’yi en az 0,8 saniye dinle.">Listen to B for at least 0.8 seconds before answering.</span></p>
     <div id="choices" hidden></div>
     <div id="scaleArea" hidden>
       <p id="readout"></p>
-      <div id="scale" role="slider" tabindex="0" aria-label="Tahmin skalası" aria-valuemin="40" aria-valuemax="20000">
+      <div id="scale" role="slider" tabindex="0" aria-label="Answer scale" data-i18n-label="Tahmin skalası" aria-valuemin="40" aria-valuemax="20000">
         <div id="window"></div>
         <canvas id="eqResponse" width="1024" height="240" aria-hidden="true" hidden></canvas>
         <div id="guessMarker" aria-hidden="true" hidden></div>
@@ -80,58 +80,61 @@
       </div>
     </div>
     <section id="positionPanel" hidden>
-      <div class="position-axis">Uzak</div>
+      <div class="position-axis"><span data-i18n="Uzak">Far</span></div>
       <div class="position-row">
-        <span>Sol</span>
-        <div id="positionPad" tabindex="0" role="group" aria-label="Konum seçim alanı">
+        <span><span data-i18n="Sol">Left</span></span>
+        <div id="positionPad" tabindex="0" role="group" aria-label="Position selection area">
           <div id="positionTolerance"></div>
           <div id="positionGuess"></div>
           <div id="positionTruth" hidden></div>
         </div>
-        <span>Sağ</span>
+        <span><span data-i18n="Sağ">Right</span></span>
       </div>
-      <div class="position-axis">Yakın</div>
+      <div class="position-axis"><span data-i18n="Yakın">Near</span></div>
       <p id="positionReadout" aria-live="polite"></p>
-      <button id="positionConfirm" class="primary">Tahmini onayla</button>
+      <button id="positionConfirm" class="primary"><span data-i18n="Tahmini onayla">Confirm estimate</span></button>
     </section>
     <p id="feedback" aria-live="polite"></p>
     <section id="mirrorPanel" hidden>
-      <label>Frekans <output id="mirrorFrequencyValue"></output><input id="mirrorFrequency" type="range" min="0" max="100" step="1"></label>
+      <label><span data-i18n="Frekans">Frequency</span> <output id="mirrorFrequencyValue"></output><input id="mirrorFrequency" type="range" min="0" max="100" step="1"></label>
       <label>Gain <output id="mirrorGainValue"></output><input id="mirrorGain" type="range" min="-12" max="12" step="0.5"></label>
       <label>Q <output id="mirrorQValue"></output><input id="mirrorQ" type="range" min="0.5" max="4" step="0.1"></label>
-      <button id="mirrorConfirm" class="primary">EQ ayarını onayla</button>
+      <button id="mirrorConfirm" class="primary"><span data-i18n="EQ ayarını onayla">Confirm EQ settings</span></button>
     </section>
     <section id="compressionPanel" hidden>
       <div id="compressionControls"></div>
       <p id="compressionStatus" aria-live="polite" hidden></p>
-      <button id="compressionConfirm" class="primary">Kompresör ayarını onayla</button>
+      <button id="compressionConfirm" class="primary"><span data-i18n="Kompresör ayarını onayla">Confirm compressor settings</span></button>
     </section>
     <section id="balancePanel" hidden>
       <div id="stemFaders"></div>
-      <button id="balanceConfirm" class="primary">Miksi onayla</button>
+      <button id="balanceConfirm" class="primary"><span data-i18n="Miksi onayla">Confirm mix</span></button>
     </section>
     <section id="reverbonistPanel" hidden>
       <div id="reverbonistControls"></div>
       <p id="reverbonistStatus" aria-live="polite" hidden></p>
-      <button id="reverbonistConfirm" class="primary">Reverb ayarını onayla</button>
+      <button id="reverbonistConfirm" class="primary"><span data-i18n="Reverb ayarını onayla">Confirm reverb settings</span></button>
     </section>
     <button id="next" class="primary" hidden></button>
-    <button id="quit">Turu bitir</button>
+    <button id="quit"><span data-i18n="Turu bitir">End round</span></button>
   </section>
   <section id="done" hidden>
     <h2 id="score"></h2>
     <p id="scoreDetail"></p>
     <div class="round-points">
-      <p class="points-summary">Bu tur kazanılan <strong id="earnedPoints">+0</strong></p>
-      <p class="points-summary">Toplam puan <strong id="resultPoints">0</strong></p>
+      <p class="points-summary"><span data-i18n="Bu tur kazanılan">Earned this round</span> <strong id="earnedPoints">+0</strong></p>
+      <p class="points-summary"><span data-i18n="Toplam puan">Total points</span> <strong id="resultPoints">0</strong></p>
     </div>
     <p id="weak"></p>
     <ul id="misses"></ul>
-    <button id="again" class="primary">Yeni tur</button>
+    <button id="again" class="primary"><span data-i18n="Yeni tur">New round</span></button>
   </section>
   <p id="error" role="alert"></p>
   <footer>
-    <label for="volume">Ana ses <output id="volumeValue" for="volume">40%</output></label>
+    <label class="language-picker" for="language"><span data-i18n="Dil">Language</span>
+      <select id="language"><option value="en" lang="en">English</option><option value="tr" lang="tr">Türkçe</option></select>
+    </label>
+    <label for="volume"><span data-i18n="Ana ses">Master volume</span> <output id="volumeValue" for="volume">40%</output></label>
     <input id="volume" class="vertical-fader" aria-orientation="vertical" aria-valuetext="40%" type="range" min="0" max="1" step="0.01" value="0.4">
   </footer>
 </main>

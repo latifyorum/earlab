@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { grade } from '../statistics'
 import { adjustableEq, type EqSettings } from '../audio/effects/eq'
 import type { MirrorModule } from './types'
@@ -9,12 +10,12 @@ const format = (eq: EqSettings) => `${eq.frequency} Hz · ${eq.gain > 0 ? '+' : 
 
 export const eqMirror: MirrorModule = {
   mirror: true,
-  name: 'EQ Mirror: EQ ayarını eşleştir',
-  description: 'A sesindeki EQ ayarını B üzerinde yeniden oluştur.',
+  get name() { return t('EQ Mirror: EQ ayarını eşleştir') },
+  get description() { return t('A sesindeki EQ ayarını B üzerinde yeniden oluştur.') },
   category: 'frequency',
-  unit: 'puan',
-  listenLabels: ['A: hedef EQ', 'B: senin EQ’n'],
-  labels: { wide: 'Kolay: geniş tolerans', medium: 'Orta: orta tolerans', narrow: 'Zor: dar tolerans' },
+  get unit() { return t('puan') },
+  get listenLabels(): [string, string] { return [t('A: hedef EQ'), t('B: senin EQ’n')] },
+  labels: { get wide() { return t('Kolay: geniş tolerans') }, get medium() { return t('Orta: orta tolerans') }, get narrow() { return t('Zor: dar tolerans') } },
   format,
   question() {
     const value = {
@@ -23,7 +24,7 @@ export const eqMirror: MirrorModule = {
       q: (6 + Math.floor(Math.random() * 30)) / 10,
     }
     const { effect, adjust } = adjustableEq(value, initial)
-    return { value, initial, adjust, text: format(value), prompt: 'A’yı dinle, B’nin frekans, gain ve Q ayarlarını eşleştir.',
+    return { value, initial, adjust, get text() { return format(value) }, get prompt() { return t('A’yı dinle, B’nin frekans, gain ve Q ayarlarını eşleştir.') },
       apply: player => player.applyEffect(effect) }
   },
   evaluate(guess, target, level) {
@@ -33,7 +34,7 @@ export const eqMirror: MirrorModule = {
       Math.abs(Math.log2(guess.q / target.q)),
     ]
     const { score, ok, worst } = grade(errors, tolerances[level])
-    return { score, ok, region: ['frekans', 'gain', 'Q'][worst],
-      detail: `Sapma: ${errors[0].toFixed(2)} oktav, ${errors[1].toFixed(1)} dB, Q ${errors[2].toFixed(2)} oktav.` }
+    return { score, ok, region: [t('frekans'), 'gain', 'Q'][worst],
+      detail: t("Sapma: {0} oktav, {1} dB, Q {2} oktav.", { '0': errors[0].toFixed(2), '1': errors[1].toFixed(1), '2': errors[2].toFixed(2) }) }
   },
 }

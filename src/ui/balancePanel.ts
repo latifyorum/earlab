@@ -1,3 +1,4 @@
+import { t, onLanguageChange } from '../i18n'
 import { MIN_FADER, MAX_FADER, formatDb } from '../exercises/balance'
 import type { BalanceQuestion } from '../exercises/types'
 
@@ -6,9 +7,11 @@ export class BalancePanel {
   private faders = document.getElementById('stemFaders')!
   private confirm = document.getElementById('balanceConfirm') as HTMLButtonElement
   private sliders: HTMLInputElement[] = []
+  private reference = () => {}
 
   constructor(answer: (levels: number[]) => void) {
     this.confirm.onclick = () => answer(this.levels())
+    onLanguageChange(() => this.reference())
   }
 
   show(visible: boolean) { this.panel.hidden = !visible }
@@ -36,11 +39,15 @@ export class BalancePanel {
       slider.step = '0.5'
       slider.value = '0'
       slider.disabled = reference
-      slider.setAttribute('aria-label', reference ? `${name}, referans` : name)
+      slider.setAttribute('aria-label', reference ? t("{0}, referans", { '0': name }) : name)
       slider.setAttribute('aria-orientation', 'vertical')
       slider.setAttribute('aria-valuetext', '0 dB')
       const value = document.createElement('output')
-      value.textContent = reference ? 'Referans · 0 dB' : '0 dB'
+      value.textContent = reference ? t('Referans · 0 dB') : '0 dB'
+      if (reference) {
+        value.dataset.i18n = 'Referans · 0 dB'
+        this.reference = () => slider.setAttribute('aria-label', t('{0}, referans', { '0': name }))
+      }
       if (!reference) {
         slider.oninput = () => {
           value.textContent = formatDb(slider.valueAsNumber)

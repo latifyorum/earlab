@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { grade } from '../statistics'
 import type { BalanceModule } from './types'
 
@@ -9,12 +10,12 @@ const tolerances = { wide: 4, medium: 2, narrow: 1 }
 
 export const balanceMemory: BalanceModule = {
   balance: true,
-  name: 'Balance Memory: miksi eşleştir',
-  description: 'Hedef miksteki stem seviyelerini kendi miksinde yeniden oluştur.',
+  get name() { return t('Balance Memory: miksi eşleştir') },
+  get description() { return t('Hedef miksteki stem seviyelerini kendi miksinde yeniden oluştur.') },
   category: 'level',
-  unit: 'puan',
-  listenLabels: ['A: hedef miks', 'B: senin miksin'],
-  labels: { wide: 'Kolay: ±4 dB', medium: 'Orta: ±2 dB', narrow: 'Zor: ±1 dB' },
+  get unit() { return t('puan') },
+  get listenLabels(): [string, string] { return [t('A: hedef miks'), t('B: senin miksin')] },
+  labels: { get wide() { return t('Kolay: ±4 dB') }, get medium() { return t('Orta: ±2 dB') }, get narrow() { return t('Zor: ±1 dB') } },
   format: (levels, names) => levels.map((gain, index) => `${names[index]} ${formatDb(gain)}`).join(' · '),
   question(_level, names) {
     const steps = [-18, -15, -12, -9, -6, -3, 0, 3, 6]
@@ -24,8 +25,8 @@ export const balanceMemory: BalanceModule = {
     return {
       value,
       stemNames: names,
-      text: balanceMemory.format(value, names),
-      prompt: 'A’daki hedef miksi dinle. B’deki stem seviyelerini fader’larla eşleştir.',
+      get text() { return balanceMemory.format(value, names) },
+      get prompt() { return t('A’daki hedef miksi dinle. B’deki stem seviyelerini fader’larla eşleştir.') },
       adjustMix: levels => update(levels),
       apply(player) {
         update = levels => player.setStemLevels('b', levels)
@@ -38,6 +39,6 @@ export const balanceMemory: BalanceModule = {
     const errors = target.slice(1).map((gain, index) => Math.abs(guess[index + 1] - gain))
     const { score, ok, worst } = grade(errors, tolerances[level])
     return { score, ok, region: names[1 + worst],
-      detail: `Sapma: ${errors.map((error, i) => `${names[i + 1]} ${error} dB`).join(' · ')}.` }
+      detail: t("Sapma: {0}.", { '0': errors.map((error, i) => `${names[i + 1]} ${error} dB`).join(' · ') }) }
   },
 }

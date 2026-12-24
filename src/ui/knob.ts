@@ -1,8 +1,10 @@
-export function knob(id: string, name: string, values: readonly number[], unit: string, change: () => void) {
+import { onLanguageChange } from '../i18n'
+
+export function knob(id: string, name: () => string, values: readonly number[], unit: string, change: () => void) {
   const label = document.createElement('label')
   label.className = 'knob-control'
   const title = document.createElement('span')
-  title.textContent = name
+  title.textContent = name()
   const dial = document.createElement('span')
   dial.className = 'knob-dial'
   const output = document.createElement('output')
@@ -13,7 +15,11 @@ export function knob(id: string, name: string, values: readonly number[], unit: 
   input.min = '0'
   input.max = String(values.length - 1)
   input.step = '1'
-  input.setAttribute('aria-label', name)
+  input.setAttribute('aria-label', name())
+  onLanguageChange(() => {
+    title.textContent = name()
+    input.setAttribute('aria-label', name())
+  })
   dial.append(input)
   label.append(title, dial, output)
 
