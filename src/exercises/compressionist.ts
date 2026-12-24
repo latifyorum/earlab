@@ -4,7 +4,7 @@ import type { CompressionistModule } from './types'
 
 export const controls = [
   { key: 'ratio', name: 'Ratio', values: [1.5, 2, 3, 4, 6, 8, 12], unit: ':1' },
-  { key: 'thresholdDb', name: 'Threshold', values: [-36, -30, -24, -18, -12, -6], unit: ' dB' },
+  { key: 'thresholdDb', name: 'Threshold', values: [-36, -30, -24, -18, -12], unit: ' dB' },
   { key: 'attackMs', name: 'Attack', values: [1, 2, 5, 10, 20, 40, 80], unit: ' ms' },
   { key: 'releaseMs', name: 'Release', values: [20, 40, 80, 160, 320, 600], unit: ' ms' },
 ] as const

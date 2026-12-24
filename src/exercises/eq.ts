@@ -93,8 +93,8 @@ export const bassDetective = createEqExercise({
 
 export const kitCut = createEqExercise({
   ...standard,
-  name: 'Kit Cut: hangi frekans azaltıldı?',
-  description: 'EQ ile azaltılan frekansı bul.',
+  name: 'Kit Cut: davulda hangi frekans azaltıldı?',
+  description: 'Yüklediğin davul kaydında EQ ile azaltılan frekansı bul.',
   direction: 'cut',
 })
 

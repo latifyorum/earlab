@@ -1,7 +1,10 @@
 import './style.css'
 import { Player } from './audio'
 import { MODULES, ROUND, type Level, type Question, type Result } from './exercises'
-import { averageScore, grade, weakest } from './statistics'
+import { averageScore, grade, weakest, roundScore } from './statistics'
+import { blindBaselines, balanceBaselines } from './blindBaselines'
+import { ListeningGate } from './listening'
+import { history, recordRound, recommendedLevel, earnedPoints } from './progress'
 import { addPoints, totalPoints } from './points'
 import type { BalanceQuestion, CompressionistQuestion, MirrorQuestion, Point, ReverbSettings, ReverbonistQuestion, Scale, TrainingModule } from './exercises/types'
 import { peakingResponse, type EqSettings } from './audio/effects/eq'
@@ -54,6 +57,46 @@ let cursor = 0.5
 let remaining = 0
 let ticker = 0
 let advance = 0
+let listenTimer = 0
+let finished = false
+let roundModule: keyof typeof MODULES = 'eq'
+const listening = new ListeningGate()
+const blindScore = () => roundModule === 'balanceMemory'
+  ? balanceBaselines[stemNames.length][level] : blindBaselines[roundModule][level]
+const currentScore = () => roundScore(results, blindScore(), !!mod.timed)
+
+function refreshAnswerControls() {
+  const blocked = locked || answered || !listening.ready(performance.now())
+  for (const id of ['positionConfirm', 'mirrorConfirm', 'compressionConfirm', 'balanceConfirm', 'reverbonistConfirm']) {
+    $<HTMLButtonElement>(id).disabled = blocked
+      || (id === 'compressionConfirm' && compressionPanel.dirty)
+      || (id === 'reverbonistConfirm' && reverbonistPanel.dirty)
+  }
+  $('choices').querySelectorAll('button').forEach(button => button.disabled = blocked)
+  scale.setAttribute('aria-disabled', String(blocked))
+  $('listenHint').hidden = answered || listening.ready(performance.now())
+}
+
+function showHistory() {
+  const id = moduleSelect.value
+  const records = history().filter(r => r.module === id)
+  const names = { wide: 'Kolay', medium: 'Orta', narrow: 'Zor' }
+  $('historySummary').textContent = records.length
+    ? records.map(r => r.points).reduce((a, b) => a + b, 0).toLocaleString('tr-TR') + ' puan · ' + records.length + ' kayıtlı tur'
+    : 'Bu modülde henüz tur kaydı yok.'
+  $('historyRows').replaceChildren(...records.slice(-10).reverse().map(r => {
+    const row = document.createElement('tr')
+    const previous = records.filter(x => x.level === r.level && x.date < r.date).at(-1)
+    const change = previous ? r.score - previous.score : undefined
+    for (const value of [new Date(r.date).toLocaleString('tr-TR'), names[r.level],
+      r.score + '/100' + (change === undefined ? '' : ' (' + (change >= 0 ? '+' : '') + change + ')'),
+      String(r.answers), r.completed ? 'Tamamlandı' : 'Erken bitti']) {
+      const cell = document.createElement('td'); cell.textContent = value; row.append(cell)
+    }
+    return row
+  }))
+  $('adaptiveHint').textContent = 'Önerilen seviye: ' + names[recommendedLevel(history(), id)]
+}
 
 const stopTimers = () => { clearInterval(ticker); clearTimeout(advance) }
 const correct = () => results.filter(r => r.ok).length
@@ -62,7 +105,7 @@ function showProgress() {
   const progress = mod.timed
     ? `Kalan: ${Math.max(0, Math.ceil(remaining))} sn, doğru: ${correct()}`
     : `Soru ${questionNumber}/${ROUND}, doğru: ${correct()}`
-  $('progress').textContent = results.length ? `${progress} · Ortalama ${averageScore(results)}/100` : progress
+  $('progress').textContent = results.length ? `${progress} · Tur puanı ${currentScore()}/100` : progress
   $('roundCount').textContent = `${String(questionNumber).padStart(2, '0')} / ${ROUND}`
   for (const [index, segment] of segments.entries()) segment.classList.toggle('filled', index < questionNumber)
 }
@@ -91,13 +134,17 @@ function updateDifficulty() {
   for (const name of names) name.classList.toggle('selected', name === names[index])
   levelSlider.setAttribute('aria-valuetext', `${names[index].textContent}, ${description}`)
 }
-levelSlider.oninput = updateDifficulty
+levelSlider.oninput = () => { $<HTMLInputElement>('adaptive').checked = false; updateDifficulty() }
+$('adaptive').onchange = chooseModule
 
 function chooseModule() {
   const id = moduleSelect.value as keyof typeof MODULES
   mod = MODULES[id]
   library.select(id)
+  if ($<HTMLInputElement>('adaptive').checked) levelSlider.value = String(levels.indexOf(recommendedLevel(history(), id)))
   updateDifficulty()
+  showHistory()
+  $('kitHint').hidden = mod !== MODULES.kitCut
   $('sourceHint').hidden = !mod.dynamicNoise
   $('secondSource').hidden = !mod.twoSources
   $('primarySource').hidden = 'balance' in mod
@@ -141,6 +188,7 @@ function show(id: 'setup' | 'quiz' | 'done') {
   $('roundSegments').hidden = !!mod.timed
   if (id === 'done') $('again').focus()
   if (id === 'setup') {
+    chooseModule()
     $('libraryPoints').textContent = pointsFormat.format(totalPoints())
     $('start').focus()
   }
@@ -154,10 +202,14 @@ const lock = (on: boolean) => {
   compressionPanel.lock(on)
   balancePanel.lock(on)
   reverbonistPanel.lock(on)
-  $('choices').querySelectorAll('button').forEach(x => (x.disabled = on))
+  refreshAnswerControls()
 }
 function select(processed: boolean) {
   player?.select(processed)
+  listening.select(processed, performance.now())
+  clearTimeout(listenTimer)
+  if (processed) listenTimer = window.setTimeout(refreshAnswerControls, 820)
+  refreshAnswerControls()
   $('a').setAttribute('aria-pressed', String(!processed))
   $('b').setAttribute('aria-pressed', String(processed))
 }
@@ -246,9 +298,10 @@ function revealEqResponse(sc: Scale, settings: EqSettings) {
 
 async function ask() {
   answered = false
+  listening.reset()
   lock(true)
   current = 'balance' in mod ? mod.question(level, stemNames) : mod.question(level)
-  const prompt = current.prompt ?? (mod === MODULES.eq ? 'Hangi frekans yükseltildi veya azaltıldı?' : '')
+  const prompt = current.prompt ?? (mod === MODULES.eq ? 'Hangi frekans yükseltildi veya azaltıldı?' : mod.description)
   $('prompt').hidden = !prompt
   $('prompt').textContent = prompt
   $('a').textContent = mod.listenLabels?.[0] ?? 'A · Orijinal'
@@ -289,7 +342,7 @@ async function ask() {
 }
 
 function answer(guess: number | Point | EqSettings | CompressorSettings | number[] | ReverbSettings) {
-  if (answered || locked) return
+  if (answered || locked || !listening.ready(performance.now()) || pendingPreview(current)) return
   const target = current.value
   let detail = ''
   let result: Result
@@ -346,10 +399,10 @@ function answer(guess: number | Point | EqSettings | CompressorSettings | number
   }
   answered = true
   results.push(result)
-  addPoints(result.score)
+  refreshAnswerControls()
   showProgress()
   if (mod === MODULES.eq) scale.setAttribute('aria-disabled', 'true')
-  $('feedback').textContent = `${result.ok ? 'Doğru' : 'Yanlış'} · ${result.score}/100 puan. Cevap: ${current.text}.${detail}`
+  $('feedback').textContent = `${result.ok ? 'Doğru' : 'Yanlış'} · ${result.score}/100 ham puan. Cevap: ${current.text}.${detail}`
   if (mod.timed) {
     advance = window.setTimeout(() => void ask(), 1200)
     return
@@ -360,16 +413,27 @@ function answer(guess: number | Point | EqSettings | CompressorSettings | number
 }
 
 function finish() {
+  if (finished) return
+  finished = true
   stopTimers()
+  clearTimeout(listenTimer)
   answered = true
   dragging = false
   player?.stop()
+  const score = currentScore()
+  const earned = earnedPoints(score, results.length, level)
+  if (results.length) {
+    addPoints(earned)
+    recordRound({ module: roundModule, level, date: new Date().toISOString(), raw: averageScore(results),
+      score, blind: blindScore(), answers: results.length, correct: correct(),
+      completed: mod.timed ? remaining <= 0 : results.length === ROUND, points: earned })
+  }
   show('done')
   $('score').textContent = results.length
-    ? `${averageScore(results)}/100 puan · ${correct()}/${results.length} doğru`
+    ? `${score}/100 puan · ${correct()}/${results.length} doğru`
     : 'Puan hesaplanmadı. Hiç soru yanıtlamadın.'
-  const earnedPoints = results.reduce((sum, result) => sum + result.score, 0)
-  $('earnedPoints').textContent = `+${pointsFormat.format(earnedPoints)}`
+  $('earnedPoints').textContent = `+${pointsFormat.format(earned)}`
+  $('scoreDetail').textContent = results.length ? `Ham ortalama: ${averageScore(results)}/100 · Kör tahmin tabanı: ${blindScore().toFixed(1)}/100` + (mod.timed ? ` · Hız hedefi: ${results.length}/10 soru` : '') : ''
   $('resultPoints').textContent = pointsFormat.format(totalPoints())
   const avg = results.length ? results.reduce((s, r) => s + r.error, 0) / results.length : 0
   const weak = weakest(results)
@@ -424,6 +488,12 @@ $('start').onclick = async () => {
     player ??= new Player()
     player.volume = Number($<HTMLInputElement>('volume').value)
     chooseModule()
+    roundModule = moduleSelect.value as keyof typeof MODULES
+    if (mod === MODULES.kitCut && !$<HTMLInputElement>('file').files?.length) {
+      $('error').textContent = 'Kit Cut için bir davul kaydı yükle.'
+      setupOptions.open = true
+      return
+    }
     if ('balance' in mod) {
       const files = Array.from($<HTMLInputElement>('stemFiles').files ?? [])
       if (files.length < 2 || files.length > MAX_STEMS) {
@@ -438,6 +508,7 @@ $('start').onclick = async () => {
     }
     buildScale()
     results = []
+    finished = false
     show('quiz')
     player.start()
     stopTimers()
@@ -488,3 +559,15 @@ addEventListener('keydown', e => {
   }
 })
 addEventListener('keyup', e => { if (isSpaceShortcut(e)) e.preventDefault() })
+
+// Any changed candidate must be auditioned again before submission.
+for (const id of ['mirrorPanel', 'compressionPanel', 'reverbonistPanel', 'balancePanel']) {
+  const invalidate = () => {
+    if (answered || locked) return
+    listening.reset()
+    select(false)
+    refreshAnswerControls()
+  }
+  $(id).addEventListener('input', invalidate)
+  $(id).addEventListener('change', invalidate)
+}

@@ -43,8 +43,7 @@ export function knob(id: string, name: string, values: readonly number[], unit: 
     const index = Math.max(0, Math.min(values.length - 1, drag.index + Math.round(delta / 15)))
     if (index === input.valueAsNumber) return
     input.valueAsNumber = index
-    render()
-    change()
+    input.dispatchEvent(new Event('input', { bubbles: true }))
   }
   input.onlostpointercapture = () => { drag = undefined }
 

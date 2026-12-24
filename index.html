@@ -26,6 +26,8 @@
     <details id="setupOptions" class="disclosure">
     <summary>Tur ayarları</summary>
     <p>Kulaklık ya da monitör kullan. Sesi düşükten başlat.</p>
+    <label><input id="adaptive" type="checkbox" checked> Geçmişime göre zorluğu otomatik seç</label>
+    <p id="adaptiveHint"></p>
     <div class="difficulty">
       <label for="level">Zorluk</label>
       <output id="levelDescription" for="level"></output>
@@ -43,14 +45,21 @@
     <label id="secondSource" hidden>İkinci loop (boş bırakırsan dinamik pink noise)
       <input id="file2" type="file" accept="audio/*">
     </label>
+    <p id="kitHint" hidden>Kit Cut için kendi davul kaydını yükle. Bu modülde dosya zorunludur.</p>
     <p id="sourceHint" hidden>Dr. Compressor için belirgin transientleri ve dinamik farkları olan kısa bir drum veya pluck loop kullan. Dosyanın başı ve sonu döngüye uygun olmalı.</p>
     <details>
       <summary>Puan nasıl hesaplanır?</summary>
-      <p>Tur puanın, yanıtladığın soruların ortalamasıdır. Her soru eşit ağırlıktadır. Süreli turda da aynı kural geçerlidir.</p>
-      <p>Her yanıtın puanı genel toplamına eklenir. Turu erken bitirsen de yanıtladığın soruların puanları kalır.</p>
+      <p>Tur puanı = max(0, (ham ortalama − kör tahmin tabanı) / (100 − kör tahmin tabanı) × 100). Taban, her modül ve zorluk için başlangıç ayarlarını değiştirmeyen botun ortalamasıdır; seçenekli sorularda eşit olasılıklı tahmin kullanılır. Simülasyon 40.000 sessiz örnekle hesaplanır.</p>
+      <p>Tur bitince toplamına tur puanı × yanıt sayısı × zorluk katsayısı eklenir (kolay 1, orta 1,5, zor 2). Erken bitirdiğin turlar da kaydedilir. Eski toplam puanın korunur.</p>
+      <p>Sprint puanı, düzeltilmiş ortalama × min(yanıt sayısı / 10, 1) olarak hesaplanır. 60 saniyede 100 puan için en az 10 tam isabet gerekir. Süre yükleme ve geri bildirim sırasında durur.</p>
+      <p>Otomatik zorluk, aynı seviyede tamamlanmış son 3 turun ortalaması 75 ve üzerindeyse yükselir, 30 altındaysa düşer. Zorluğu elle seçebilirsin.</p>
       <p>Seçmeli sorularda ve tam eşleşme gereken ayarlarda doğru yanıt 100, yanlış yanıt 0 puandır. Toleranslı ayarlarda tam isabet 100 puandır. Sapma arttıkça puan doğrusal azalır ve toleransın üç katında sıfıra iner.</p>
       <p>Birden fazla ayar varsa puanlarının ortalaması alınır. Yanıtın doğru sayılması için her ayar tolerans içinde kalmalıdır.</p>
     </details>
+    </details>
+    <details class="disclosure"><summary>Modül geçmişi</summary>
+      <p id="historySummary"></p>
+      <div class="history-scroll"><table><thead><tr><th>Tarih</th><th>Zorluk</th><th>Puan (değişim)</th><th>Yanıt</th><th>Durum</th></tr></thead><tbody id="historyRows"></tbody></table></div>
     </details>
     <button id="start" class="primary">Turu başlat</button>
   </section>
@@ -59,6 +68,7 @@
     <p id="progress"></p>
     <h1 id="prompt" hidden></h1>
     <div class="ab"><button id="a">A: orijinal</button><button id="b">B: işlenmiş</button></div>
+    <p id="listenHint" role="status">Yanıtlamadan önce B’yi en az 0,8 saniye dinle.</p>
     <div id="choices" hidden></div>
     <div id="scaleArea" hidden>
       <p id="readout"></p>
@@ -110,6 +120,7 @@
   </section>
   <section id="done" hidden>
     <h2 id="score"></h2>
+    <p id="scoreDetail"></p>
     <div class="round-points">
       <p class="points-summary">Bu tur kazanılan <strong id="earnedPoints">+0</strong></p>
       <p class="points-summary">Toplam puan <strong id="resultPoints">0</strong></p>

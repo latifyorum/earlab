@@ -387,3 +387,8 @@ input.vertical-fader {
   .eq-scale .tick::after { font-size: .66rem; }
   #compressionControls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.history-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th, td { padding: 0.6rem; text-align: left; border-bottom: 1px solid #ccc; }
+#listenHint { font-size: 0.9rem; }

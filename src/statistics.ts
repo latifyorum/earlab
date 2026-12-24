@@ -18,6 +18,17 @@ export function averageScore(results: Result[]) {
   return results.length ? Math.round(results.reduce((sum, r) => sum + r.score, 0) / results.length) : 0
 }
 
+export function adjustedScore(raw: number, blind: number) {
+  if (!Number.isFinite(raw) || !Number.isFinite(blind) || blind < 0 || blind >= 100) return 0
+  return Math.max(0, Math.min(100, (raw - blind) / (100 - blind) * 100))
+}
+
+// Normalize once after averaging; clipping each answer would reward chance again.
+export function roundScore(results: Result[], blind: number, timed = false) {
+  const raw = results.length ? results.reduce((sum, r) => sum + r.score, 0) / results.length : 0
+  return Math.round(adjustedScore(raw, blind) * (timed ? Math.min(1, results.length / 10) : 1))
+}
+
 export function weakest(results: Result[]) {
   const misses = new Map<string, number>()
   for (const r of results) if (!r.ok) {
