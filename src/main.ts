@@ -43,8 +43,7 @@ const library = new ModuleLibrary($('featuredModules'), $('otherModules'), $('ex
   moduleSelect.value = id
   chooseModule()
 })
-const segments = Array.from({ length: ROUND }, () => document.createElement('span'))
-$('roundSegments').append(...segments)
+const segments = $('roundSegments').children
 
 let mod: TrainingModule = MODULES.eq
 let player: Player | undefined
@@ -52,6 +51,9 @@ let level: Level = 'wide'
 let current: Question<number | Point> | MirrorQuestion | CompressionistQuestion | BalanceQuestion | ReverbonistQuestion
 let stemNames: string[] = []
 let results: Result[] = []
+let missedQuestions: (typeof current)[] = []
+let retryQuestions: (typeof current)[] = []
+let questionRevision = 0
 let answered = false
 let locked = true
 let dragging = false
@@ -71,6 +73,9 @@ const listening = new ListeningGate()
 const blindScore = () => roundModule === 'balanceMemory'
   ? balanceBaselines[stemNames.length][level] : blindBaselines[roundModule][level]
 const currentScore = () => roundScore(results, blindScore(), !!mod.timed)
+const isRetry = () => retryQuestions.length > 0
+const roundLength = () => retryQuestions.length || ROUND
+const roundTime = () => isRetry() ? undefined : mod.timed
 
 function refreshAnswerControls() {
   const blocked = locked || answered || !listening.ready(performance.now())
@@ -109,12 +114,12 @@ const stopTimers = () => { clearInterval(ticker); clearTimeout(advance) }
 const correct = () => results.filter(r => r.ok).length
 function showProgress() {
   const questionNumber = results.length + (answered ? 0 : 1)
-  const progress = mod.timed
+  const progress = roundTime()
     ? t("Kalan: {0} sn, doğru: {1}", { '0': Math.max(0, Math.ceil(remaining)), '1': correct() })
-    : t("Soru {0}/{1}, doğru: {2}", { '0': questionNumber, '1': ROUND, '2': correct() })
-  $('progress').textContent = results.length ? t("{0} · Tur puanı {1}/100", { '0': progress, '1': currentScore() }) : progress
-  $('roundCount').textContent = `${String(questionNumber).padStart(2, '0')} / ${ROUND}`
-  for (const [index, segment] of segments.entries()) segment.classList.toggle('filled', index < questionNumber)
+    : t("Soru {0}/{1}, doğru: {2}", { '0': questionNumber, '1': roundLength(), '2': correct() })
+  $('progress').textContent = results.length && !isRetry() ? t("{0} · Tur puanı {1}/100", { '0': progress, '1': currentScore() }) : progress
+  $('roundCount').textContent = `${String(questionNumber).padStart(2, '0')} / ${roundLength()}`
+  Array.from(segments).forEach((segment, index) => segment.classList.toggle('filled', index < questionNumber))
 }
 
 // Süre yalnız cevap beklenirken işler; yükleme ve cevap gösterimi sayılmaz.
@@ -185,16 +190,23 @@ function buildScale() {
   scale.setAttribute('aria-valuemax', String(sc.max))
 }
 
+function showSectionLabel(id: 'setup' | 'quiz' | 'done') {
+  const moduleName = mod === MODULES.eq ? t('EQ Antrenmanı') : mod.name
+  $('sectionLabel').textContent = id === 'quiz'
+    ? (isRetry() ? t('Yanlışları tekrar et · {0}', { '0': moduleName }) : moduleName)
+    : id === 'done' ? t(isRetry() ? 'Tekrar sonucu' : 'Tur sonucu') : t('Egzersizler')
+}
+
 function show(id: 'setup' | 'quiz' | 'done') {
   for (const view of ['setup', 'quiz', 'done']) $(view).hidden = view !== id
-  $('sectionLabel').textContent = id === 'quiz'
-    ? (mod === MODULES.eq ? t('EQ Antrenmanı') : mod.name)
-    : id === 'done' ? t('Tur sonucu') : t('Egzersizler')
+  showSectionLabel(id)
   $('settingsLink').hidden = id !== 'setup'
-  $('roundCount').hidden = id !== 'quiz' || !!mod.timed
-  $('roundSegments').hidden = !!mod.timed
+  $('roundCount').hidden = id !== 'quiz' || !!roundTime()
+  $('roundSegments').hidden = !!roundTime()
   if (id === 'done') $('again').focus()
   if (id === 'setup') {
+    missedQuestions = []
+    retryQuestions = []
     chooseModule()
     $('libraryPoints').textContent = pointsFormat.format(totalPoints())
     $('start').focus()
@@ -229,6 +241,7 @@ function pendingPreview(question: typeof current) {
 }
 
 async function listenB() {
+  const revision = questionRevision
   const question = current
   const preview = pendingPreview(question)
   if (!preview) {
@@ -239,14 +252,14 @@ async function listenB() {
   preview.panel.message('B hazırlanıyor…')
   try {
     await preview.apply()
-    if (current !== question || answered) return
+    if (revision !== questionRevision || answered) return
     preview.panel.markReady()
     select(true)
   } catch (error) {
     console.error('B sesi hazırlanamadı', error)
-    if (current === question && !answered) preview.panel.message('B sesi hazırlanamadı. Tekrar dene.')
+    if (revision === questionRevision && !answered) preview.panel.message('B sesi hazırlanamadı. Tekrar dene.')
   } finally {
-    if (current === question && !answered) lock(false)
+    if (revision === questionRevision && !answered) lock(false)
   }
 }
 
@@ -304,10 +317,11 @@ function revealEqResponse(sc: Scale, settings: EqSettings) {
 }
 
 async function ask() {
+  const revision = ++questionRevision
   answered = false
   listening.reset()
   lock(true)
-  current = 'balance' in mod ? mod.question(level, stemNames) : mod.question(level)
+  current = retryQuestions[results.length] ?? ('balance' in mod ? mod.question(level, stemNames) : mod.question(level))
   const prompt = current.prompt ?? (mod === MODULES.eq ? t('Hangi frekans yükseltildi veya azaltıldı?') : mod.description)
   $('prompt').hidden = !prompt
   $('prompt').textContent = prompt
@@ -328,11 +342,10 @@ async function ask() {
   renderFeedback = () => { $('feedback').textContent = '' }
   renderFeedback()
   $('next').hidden = true
-  const question = current
   try {
-    await question.apply(player!)
+    await current.apply(player!)
   } catch (error) {
-    if (answered || current !== question) return
+    if (answered || revision !== questionRevision) return
     console.error('Soru için ses hazırlanamadı', error)
     stopTimers()
     player?.stop()
@@ -341,10 +354,10 @@ async function ask() {
     showError('Ses işlenemedi. Turu yeniden başlatmayı dene.')
     return
   }
-  if (answered || current !== question) return
+  if (answered || revision !== questionRevision) return
   select(false) // yeni seviye ayarını uygula
   lock(false)
-  if (mod.timed) select(true) // hız turunda doğrudan işlenmiş sesle başla
+  if (roundTime()) select(true) // hız turunda doğrudan işlenmiş sesle başla
   if ('plane' in mod) positionPad.focus()
   else if ('scale' in mod && mod.scale) scale.focus({ preventScroll: true })
 }
@@ -411,6 +424,7 @@ function answer(guess: number | Point | EqSettings | CompressorSettings | number
   }
   answered = true
   results.push(result)
+  if (!result.ok) missedQuestions.push(question)
   refreshAnswerControls()
   showProgress()
   renderFeedback = () => {
@@ -419,11 +433,11 @@ function answer(guess: number | Point | EqSettings | CompressorSettings | number
     })
   }
   renderFeedback()
-  if (exercise.timed) {
+  if (roundTime()) {
     advance = window.setTimeout(() => void ask(), 1200)
     return
   }
-  $('next').textContent = results.length === ROUND ? t('Sonucu gör') : t('Sonraki soru')
+  $('next').textContent = results.length === roundLength() ? t('Sonucu gör') : t('Sonraki soru')
   $('next').hidden = false
   $('next').focus({ preventScroll: true })
 }
@@ -436,9 +450,11 @@ function finish() {
   answered = true
   dragging = false
   player?.stop()
-  const score = currentScore()
-  const earned = earnedPoints(score, results.length, level)
-  if (results.length) {
+  if (isRetry()) {
+    missedQuestions.push(...retryQuestions.slice(results.length))
+  } else if (results.length) {
+    const score = currentScore()
+    const earned = earnedPoints(score, results.length, level)
     addPoints(earned)
     recordRound({ module: roundModule, level, date: new Date().toISOString(), raw: averageScore(results),
       score, blind: blindScore(), answers: results.length, correct: correct(),
@@ -449,13 +465,20 @@ function finish() {
 }
 
 function renderSummary() {
-  const score = currentScore()
-  const earned = earnedPoints(score, results.length, level)
-  $('score').textContent = results.length
-    ? t("{0}/100 puan · {1}/{2} doğru", { '0': score, '1': correct(), '2': results.length })
-    : t('Puan hesaplanmadı. Hiç soru yanıtlamadın.')
-  $('earnedPoints').textContent = `+${pointsFormat.format(earned)}`
-  $('scoreDetail').textContent = results.length ? t("Ham ortalama: {0}/100 · Kör tahmin tabanı: {1}/100", { '0': averageScore(results), '1': blindScore().toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) + (mod.timed ? t(" · Hız hedefi: {0}/10 soru", { '0': results.length }) : '') : ''
+  const retry = isRetry()
+  $('retryMistakes').hidden = !missedQuestions.length
+  $('roundPoints').hidden = retry
+  if (retry) {
+    $('score').textContent = t('Tekrar turu · {0}/{1} doğru', { '0': correct(), '1': roundLength() })
+    $('scoreDetail').textContent = t('{0}/{1} soru yanıtlandı.', { '0': results.length, '1': roundLength() })
+  } else {
+    const score = currentScore()
+    $('score').textContent = results.length
+      ? t("{0}/100 puan · {1}/{2} doğru", { '0': score, '1': correct(), '2': results.length })
+      : t('Puan hesaplanmadı. Hiç soru yanıtlamadın.')
+    $('earnedPoints').textContent = `+${pointsFormat.format(earnedPoints(score, results.length, level))}`
+    $('scoreDetail').textContent = results.length ? t("Ham ortalama: {0}/100 · Kör tahmin tabanı: {1}/100", { '0': averageScore(results), '1': blindScore().toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) + (mod.timed ? t(" · Hız hedefi: {0}/10 soru", { '0': results.length }) : '') : ''
+  }
   $('resultPoints').textContent = pointsFormat.format(totalPoints())
   const avg = results.length ? results.reduce((s, r) => s + r.error, 0) / results.length : 0
   const weak = weakest(results)
@@ -501,6 +524,27 @@ scale.onkeydown = e => {
   }
 }
 
+async function startRound() {
+  results = []
+  missedQuestions = []
+  finished = false
+  $('roundSegments').replaceChildren(...Array.from({ length: roundLength() }, () => document.createElement('span')))
+  show('quiz')
+  try {
+    player!.start()
+    stopTimers()
+    const seconds = roundTime()
+    if (seconds) { locked = true; startClock(seconds) }
+    await ask()
+  } catch (error) {
+    console.error('Tur başlatılamadı', error)
+    player?.stop()
+    stopTimers()
+    show('setup')
+    showError('Ses açılamadı. WAV ya da MP3 dosyası dene.')
+  }
+}
+
 $('start').onclick = async () => {
   const start = $<HTMLButtonElement>('start')
   start.disabled = moduleSelect.disabled = true
@@ -529,14 +573,7 @@ $('start').onclick = async () => {
         mod.twoSources ? { file: $<HTMLInputElement>('file2').files?.[0] } : undefined)
     }
     buildScale()
-    results = []
-    finished = false
-    show('quiz')
-    player.start()
-    stopTimers()
-    $('next').hidden = true
-    if (mod.timed) { locked = true; startClock(mod.timed) }
-    await ask()
+    await startRound()
   } catch (error) {
     console.error('Tur başlatılamadı', error)
     player?.stop()
@@ -552,13 +589,18 @@ moduleSelect.onchange = chooseModule
 chooseModule()
 $('a').onclick = () => select(false)
 $('b').onclick = listenB
-$('next').onclick = () => (results.length === ROUND ? finish() : ask())
+$('next').onclick = () => (results.length === roundLength() ? finish() : ask())
 $('settingsLink').onclick = () => {
   setupOptions.open = true
   setupOptions.querySelector('summary')?.focus()
 }
 $('quit').onclick = finish
 $('again').onclick = () => show('setup')
+$('retryMistakes').onclick = () => {
+  if (!finished || !missedQuestions.length) return
+  retryQuestions = missedQuestions
+  void startRound()
+}
 $<HTMLInputElement>('volume').oninput = e => {
   const input = e.currentTarget as HTMLInputElement
   const text = `${Math.round(input.valueAsNumber * 100)}%`
@@ -609,7 +651,7 @@ onLanguageChange(() => {
   $('libraryPoints').textContent = pointsFormat.format(totalPoints())
   renderError()
   if (!$('quiz').hidden) {
-    $('sectionLabel').textContent = mod === MODULES.eq ? t('EQ Antrenmanı') : mod.name
+    showSectionLabel('quiz')
     $('prompt').textContent = current.prompt ?? (mod === MODULES.eq ? t('Hangi frekans yükseltildi veya azaltıldı?') : mod.description)
     $('a').textContent = mod.listenLabels?.[0] ?? t('A · Orijinal')
     $('b').textContent = mod.listenLabels?.[1] ?? t('B · İşlenmiş')
@@ -620,9 +662,9 @@ onLanguageChange(() => {
     }
     showProgress()
     renderFeedback()
-    $('next').textContent = results.length === ROUND ? t('Sonucu gör') : t('Sonraki soru')
+    $('next').textContent = results.length === roundLength() ? t('Sonucu gör') : t('Sonraki soru')
   } else if (!$('done').hidden) {
-    $('sectionLabel').textContent = t('Tur sonucu')
+    showSectionLabel('done')
     renderSummary()
-  } else $('sectionLabel').textContent = t('Egzersizler')
+  } else showSectionLabel('setup')
 })

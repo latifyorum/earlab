@@ -43,6 +43,7 @@ Open the local address printed in the terminal.
 3. Optionally load an audio file supported by your browser. Kit Cut requires a drum recording; Balance Memory requires 2–6 aligned stems. Only the first 30 seconds of uploaded audio are used.
 4. Start a round and listen to B for at least 0.8 seconds before answering. Audition B again after changing matching controls. This measures how long B stays selected; it cannot verify that you physically hear it.
 5. Review your answer feedback and round results.
+6. Choose **Retry mistakes** on the results screen to revisit missed questions with the same audio source and target settings. Retry rounds are untimed. The app uses regular rounds to update total points, round history and automatic difficulty.
 
 Audio files are processed entirely in the browser. There is no upload server or account system. Language, points and history are tied to the browser and site address. Clearing site data resets them. If storage is unavailable, the language choice remains active for the current session. Previous total points are preserved, but old rounds cannot be reconstructed because their details were not stored.
 

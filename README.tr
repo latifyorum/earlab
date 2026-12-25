@@ -40,6 +40,7 @@ Terminalde gösterilen yerel adresi tarayıcıda aç.
 3. İstersen tarayıcının desteklediği bir ses dosyası yükle. Kit Cut için bir davul kaydı, Balance Memory için 2–6 hizalı stem gerekir. Yüklenen dosyaların en fazla ilk 30 saniyesi kullanılır.
 4. Turu başlat; yanıtlamadan önce B’yi en az 0,8 saniye dinle. Eşleştirme ayarlarını değiştirince yeni B’yi tekrar dinle. Bu kontrol sesin seçili kalma süresini ölçer; fiziksel olarak dinlendiğini doğrulayamaz.
 5. Yanıtını değerlendir ve tur sonunda sonuçlarını incele.
+6. Sonuç ekranındaki **Yanlışları tekrar et** düğmesiyle kaçırdığın soruları aynı ses kaynağı ve hedef ayarlarıyla yeniden çöz. Tekrar turu süresizdir. Uygulama toplam puanı, tur geçmişini ve otomatik zorluğu yalnızca normal turlara göre günceller.
 
 Ses dosyaları tarayıcı içinde işlenir; uygulamada dosya yükleyen bir sunucu veya hesap sistemi yoktur. Toplam puan ve geçmiş kullanılan tarayıcıya ve site adresine bağlıdır; site verilerini temizlemek bunları sıfırlar. Önceki sürümün toplam puanı korunur; eski turların ayrıntıları bulunmadığı için geçmişe dönüştürülmez.
 

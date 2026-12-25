@@ -121,13 +121,16 @@
   <section id="done" hidden>
     <h2 id="score"></h2>
     <p id="scoreDetail"></p>
-    <div class="round-points">
+    <div id="roundPoints" class="round-points">
       <p class="points-summary"><span data-i18n="Bu tur kazanılan">Earned this round</span> <strong id="earnedPoints">+0</strong></p>
       <p class="points-summary"><span data-i18n="Toplam puan">Total points</span> <strong id="resultPoints">0</strong></p>
     </div>
     <p id="weak"></p>
     <ul id="misses"></ul>
-    <button id="again" class="primary"><span data-i18n="Yeni tur">New round</span></button>
+    <div class="round-actions">
+      <button id="again" class="primary"><span data-i18n="Yeni tur">New round</span></button>
+      <button id="retryMistakes" hidden><span data-i18n="Yanlışları tekrar et">Retry mistakes</span></button>
+    </div>
   </section>
   <p id="error" role="alert"></p>
   <footer>
